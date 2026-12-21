@@ -610,6 +610,13 @@ func backlightService(node *regNode, id *ids) *regNode {
 		return 0
 	}
 	most, mid, least := fixed("LmaxProduct"), fixed("LmidProduct"), fixed("LminProduct")
+	maxCur, midCur := fixed("calibratedMaxCurrent"), fixed("calibratedMidCurrent")
+	if maxCur == 0 {
+		maxCur = most
+	}
+	if midCur == 0 {
+		midCur = mid
+	}
 	level := func(min, max, v uint64) vDict {
 		return vDict{{"min", vNum(min)}, {"max", vNum(max)}, {"value", vNum(v)}}
 	}
@@ -618,10 +625,12 @@ func backlightService(node *regNode, id *ids) *regNode {
 		{"IOProviderClass", vStr("AppleARMIODevice")}, {"backlight-control", vBool(true)},
 		{"IODisplayParameters", vDict{{"brightness", level(0, 0x10000, 0x8000)},
 			{"BrightnessMilliNits", level(milli(least), milli(most), milli(mid))},
-			{"BrightnessMicroAmps", level(0, milli(fixed("calibratedMaxCurrent")), milli(fixed("calibratedMidCurrent")))}}},
+			{"BrightnessMicroAmps", level(0, milli(maxCur), milli(midCur))}}},
 		{"backlight-calibration-parameters", vDict{{"lMaxProduct", vNum(most)}, {"lMidProduct", vNum(mid)},
 			{"lMinProduct", vNum(least)}, {"lMaxPanel", vNum(most)}, {"lMidPanel", vNum(mid)},
-			{"lMinPanel", vNum(least)}, {"milliAmps2NitsScaleFactor", vNum(1 << 16)}}}}, id)
+			{"lMinPanel", vNum(least)}, {"current-for-max-backlight", vNum(maxCur)},
+			{"current-for-mid-backlight", vNum(midCur)}, {"hardware-max-current-limit", vNum(maxCur)},
+			{"milliAmps2NitsScaleFactor", vNum(1 << 16)}}}}, id)
 }
 
 func batteryService(id *ids) *regNode {
