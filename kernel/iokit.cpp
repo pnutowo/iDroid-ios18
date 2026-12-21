@@ -4947,7 +4947,27 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
         options = rd.u32();
       }
       Value snapshot;
-      const Value* v = node_properties(node, snapshot, &object_generation).get(nm.c_str());
+      const Value& props = node_properties(node, snapshot, &object_generation);
+      const Value* v = props.get(nm.c_str());
+      Value synthetic;
+      if (!v && nm == "IORegistryEntryPropertyKeys") {
+        // XNU's IORegistryEntry::copyProperty synthesizes an OSArray of property names for
+        // kIORegistryEntryPropertyKeysKey. iOS 18's MobileGestalt queries it on IODeviceTree:/chosen
+        // before reading fuse status keys (CertificateProductionStatus, EffectiveProductionStatusAp,
+        // etc.); without it mobileactivationd sees the device as Unactivated and SpringBoard stays
+        // stuck in Setup on the Apple logo.
+        synthetic.t = Value::kArray;
+        if (props.t == Value::kDict) {
+          synthetic.arr.reserve(props.dict.size());
+          for (const auto& kv : props.dict) {
+            Value s;
+            s.t = Value::kString;
+            s.s = kv.first;
+            synthetic.arr.push_back(std::move(s));
+          }
+        }
+        v = &synthetic;
+      }
       if (options & 2) {
         for (int c = g_nodes[node].parent; c >= 0 && !v; c = g_nodes[c].parent)
           v = node_properties(c, snapshot).get(nm.c_str());
