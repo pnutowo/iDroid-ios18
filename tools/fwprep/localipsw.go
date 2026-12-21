@@ -7,12 +7,24 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sync"
 )
 
 type ipswMember struct {
 	name   string
 	size   uint64
 	stored bool
+}
+
+type serialLocalReader struct {
+	mu sync.Mutex
+	r  io.ReaderAt
+}
+
+func (s *serialLocalReader) ReadAt(p []byte, off int64) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.r.ReadAt(p, off)
 }
 
 type localIPSW struct {
@@ -33,6 +45,7 @@ func openLocalIPSW(f *os.File, fw firmwareSet) (*localIPSW, error) {
 	return parseLocalIPSW(f, size, fw.members())
 }
 func parseLocalIPSW(source io.ReaderAt, size int64, members []ipswMember) (*localIPSW, error) {
+	source = &serialLocalReader{r: source}
 	z, err := zip.NewReader(source, size)
 	if err != nil {
 		return nil, err

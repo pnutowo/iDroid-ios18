@@ -197,15 +197,15 @@ type regNode struct {
 
 // Values iBoot would fill in from syscfg; anything else left as a placeholder is dropped.
 var fills = map[string][]byte{
-	"serial-number":           []byte("F2LXJ0NN0D27\x00"),
-	"mlb-serial-number":       []byte("C07D27000000000AB\x00"),
+	"serial-number":           []byte("F2LXJ0NNN841\x00"),
+	"mlb-serial-number":       []byte("C07N8410000000AB\x00"),
 	"region-info":             []byte("CH/A\x00"),
-	"model-number":            []byte("MPUX3\x00"),
-	"regulatory-model-number": []byte("A2649\x00"),
+	"model-number":            []byte("MRY42\x00"),
+	"regulatory-model-number": []byte("A1984\x00"),
 	"config-number":           make([]byte, 16),
 	"unique-chip-id":          u64(0x001A2B3C4D5E6F70),
-	"chip-id":                 u32(0x8110),
-	"board-id":                u32(0x0E),
+	"chip-id":                 u32(0x8020),
+	"board-id":                u32(0x0C),
 	"mac-address-wifi0":       {0x02, 0xd2, 0x7a, 0x00, 0x00, 0x01},
 	"mac-address-bluetooth0":  {0x02, 0xd2, 0x7a, 0x00, 0x00, 0x02},
 	"mac-address-ethernet0":   {0x02, 0xd2, 0x7a, 0x00, 0x00, 0x03},
@@ -218,7 +218,7 @@ var added = map[string][]kv{
 	"chosen": {
 		// iBoot writes the panel's UI scale here (3: @3x, 390 x 844 points on this panel);
 		// MobileGestalt's main-screen-scale and with it every UIKit size come from it.
-		{"display-scale", vData(u32(3))},
+		{"display-scale", vData(u32(2))},
 	},
 }
 
@@ -538,7 +538,7 @@ func buildRegistryWithIdentity(dt *dtNode, camera bool, devID *deviceIdentity) *
 	}
 	// The platform expert is named after the board and carries the device tree root's model
 	// and compatible; a tree without them is taken for the phone's.
-	model, compatible, board := []byte("iPhone14,7\x00"), []byte("D27AP\x00iPhone14,7\x00AppleARM\x00"), "D27AP"
+	model, compatible, board := []byte("iPhone11,8\x00"), []byte("N841AP\x00iPhone11,8\x00AppleARM\x00"), "N841AP"
 	if m, ok := dt.prop("model"); ok && len(m) > 1 {
 		model = m
 	}
@@ -562,7 +562,7 @@ func buildRegistryWithIdentity(dt *dtNode, camera bool, devID *deviceIdentity) *
 			{"IOPolledInterface", vStr("")}},
 		children: services}
 	return &regNode{name: "Root", class: "IORegistryEntry", chain: []string{"IORegistryEntry", "OSObject"}, planes: 3,
-		id: 0x100000100 - 1, props: vDict{{"IOKitBuildVersion", vStr("Darwin Kernel Version 27.2.0")},
+		id: 0x100000100 - 1, props: vDict{{"IOKitBuildVersion", vStr("Darwin Kernel Version 24.6.0")},
 			{"OSKernelCPUType", vU32(0x0100000C)}, {"OSKernelCPUSubtype", vU32(2)},
 			{"IORegistryPlanes", vDict{{"IOService", vStr("IOService")}, {"IODeviceTree", vStr("IODeviceTree")}}}},
 		children: []*regNode{platform, tree}}

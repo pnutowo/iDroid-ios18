@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.idroid.panel;
+package dev.idroid.ios18;
 
 /**
  * Host JVM unit tests for OrientationLockSyncState bidirectional synchronization.

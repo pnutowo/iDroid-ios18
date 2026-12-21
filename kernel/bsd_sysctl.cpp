@@ -84,7 +84,7 @@ const char* boot_session_uuid() {
 
 const Entry kEntries[] = {
     {"kern.ostype", {1, 1}, [] { return str("Darwin"); }},
-    {"kern.osrelease", {1, 2}, [] { return str("27.2.0"); }},
+    {"kern.osrelease", {1, 2}, [] { return str("24.6.0"); }},
     {"kern.osrevision", {1, 3}, [] { return i32(199506); }},
     {"kern.version", {1, 4}, [] { return str(loader::is_macos()
         ? "Darwin Kernel Version 27.2.0: Tue Oct 13 21:26:30 PDT 2026; root:xnu-13432.42.3~28/RELEASE_ARM64_T8103"
@@ -165,7 +165,7 @@ const Entry kEntries[] = {
     {"hw.cputype", {0}, [] { return i32(0x0100000C); }},
     {"hw.cpusubtype", {0}, [] { return i32(2); }},
     {"hw.cpu64bit_capable", {0}, [] { return i32(1); }},
-    {"hw.cpufamily", {0}, [] { return i32(static_cast<int32_t>(loader::is_macos() ? 0x1b588bb3u : 0xda33d83du)); }},
+    {"hw.cpufamily", {0}, [] { return i32(static_cast<int32_t>(loader::is_macos() ? 0x1b588bb3u : 0x07d34b9fu)); }},
     {"hw.cpusubfamily", {0}, [] { return i32(2); }},
     {"hw.cachelinesize", {0}, [] { return i64(128); }},
     {"hw.l1icachesize", {0}, [] { return i64(131072); }},

@@ -20,14 +20,14 @@ import (
 // The IPSW and the members of it the app downloads, with their sizes unpacked: as in
 // FirmwareDownload.java, which changes with them (it has the device tree's packed size).
 const (
-	ipswSize       = 11435790353
-	systemImage    = "141-10327-223.dmg.aea"
-	systemSize     = 8388608000
-	cryptexImage   = "141-09773-235.dmg.aea"
-	cryptexSize    = 2415919104
-	deviceTree     = "DeviceTree.d27ap.im4p"
+	ipswSize       = 8683872901
+	systemImage    = "043-81469-025.dmg.aea"
+	systemSize     = 6576668672
+	cryptexImage   = "043-82189-026.dmg.aea"
+	cryptexSize    = 1677721600
+	deviceTree     = "DeviceTree.n841ap.im4p"
 	deviceTreeDir  = "Firmware/all_flash/" // in the IPSW; the download keeps the base name
-	deviceTreeSize = 51568
+	deviceTreeSize = 37017
 )
 
 // The App cryptex (Cryptex1,AppOS in the IPSW's BuildManifest): Safari's settings pane and
@@ -52,13 +52,13 @@ type firmwareSet struct {
 }
 
 const (
-	phoneDevice = "iPhone14,7"
+	phoneDevice = "iPhone11,8"
 	macDevice   = "MacBookAir10,1"
 )
 
 // The firmwares install knows, by device. Device.java lists the same IPSW members.
 var firmwares = map[string]firmwareSet{
-	phoneDevice: {ipswSize, systemImage, systemSize, cryptexImage, cryptexSize, appCryptexImage, appCryptexSize, deviceTree, deviceTreeSize},
+	phoneDevice: {ipswSize, systemImage, systemSize, cryptexImage, cryptexSize, "", 0, deviceTree, deviceTreeSize},
 	"Watch7,1":  {5578255034, "141-08453-168.dmg.aea", 5033164800, "", 0, "", 0, "DeviceTree.n207sap.im4p", 39613},
 	// MacBook Air (M1): macOS 27.2.1 (26B131).
 	macDevice: {25595954706, "141-12228-174.dmg.aea", 11274289152, "141-12293-176.dmg.aea", 2415919104, "141-12233-179.dmg", 54525952, "DeviceTree.j313ap.im4p", 43208},

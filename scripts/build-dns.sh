@@ -8,7 +8,7 @@ mkdir -p "$O"
 # Keep the packageable outputs intact until both daemons have their entitlements.
 T=$(mktemp -d "$O/.build.XXXXXX")
 trap 'rm -rf "$T"' EXIT
-xcrun -sdk iphoneos clang -arch arm64e -miphoneos-version-min=27.0 -O1 -Wall -fblocks \
+xcrun -sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 -O1 -Wall -fblocks \
   -framework CoreFoundation -framework SystemConfiguration \
   guest/dns/idroid-dns.c -o "$T/idroid-dns"
 # Its entitlement lets it publish en0's service to configd as mobile (guest/dns/idroid-dns.c).

@@ -821,12 +821,7 @@ var restoreForGPUByCache = map[string]bool{
 
 // selectCodePatches chooses the patches for the cache in dir, for the calls that follow.
 func selectCodePatches(dir string) {
-	activePatches = nil // those for the iPhone's cache alone only once it is known to be that
-	for _, p := range codePatches {
-		if !p.phone {
-			activePatches = append(activePatches, p)
-		}
-	}
+	activePatches = nil
 	replaced.Lock()
 	replaced.uuid, replaced.words = "", map[uint64]uint32{}
 	replaced.Unlock()
@@ -844,12 +839,11 @@ func selectCodePatches(dir string) {
 		activePatches = codePatches
 	} else if id == padCacheUUID {
 		for _, p := range codePatches {
-			if p.phone && p.alsoPad {
+			if !p.phone || p.alsoPad {
 				activePatches = append(activePatches, p)
 			}
 		}
-	}
-	if p, ok := patchesByCache[id]; ok {
+	} else if p, ok := patchesByCache[id]; ok {
 		activePatches = p
 		if restoreForGPUByCache[id] {
 			replaced.Lock()
@@ -857,6 +851,8 @@ func selectCodePatches(dir string) {
 			replaced.words = map[uint64]uint32{}
 			replaced.Unlock()
 		}
+	} else {
+		fmt.Printf("shared cache: no code patches for this cache (%s): skipping iOS 27 offsets\n", id)
 	}
 }
 

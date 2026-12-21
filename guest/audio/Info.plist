@@ -21,7 +21,7 @@
 		<string>iPhoneOS</string>
 	</array>
 	<key>MinimumOSVersion</key>
-	<string>27.0</string>
+	<string>18.0</string>
 	<key>CFPlugInFactories</key>
 	<dict>
 		<key>85E2A3A9-70C7-4A5D-BB2F-389FAA5666B6</key>

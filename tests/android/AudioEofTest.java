@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-package dev.idroid.panel;
+package dev.idroid.ios18;
 
 import android.net.LocalServerSocket;
 import android.net.LocalSocket;

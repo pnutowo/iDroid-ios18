@@ -17,7 +17,7 @@ namespace {
 
 Identity g_id;
 bool g_loaded = false;
-unsigned g_scale = 3;
+unsigned g_scale = 2;
 
 void set(char* dst, size_t cap, const char* v) { snprintf(dst, cap, "%s", v); }
 
@@ -73,7 +73,7 @@ bool configure_display(const char* spec) {
   // these (PhoneDisplayTest and tests/host/identitytest.cpp check both sides).
   unsigned w, h, scale;
   if (sscanf(spec, "%4ux%4u@%1u", &w, &h, &scale) != 3) return false;
-  for (unsigned points : {320u, 346u, 360u, 390u, 406u, 460u, 520u}) {
+  for (unsigned points : {320u, 346u, 360u, 390u, 406u, 414u, 460u, 520u}) {
     if ((scale == 2 || scale == 3) && w == points * scale && h % (2 * scale) == 0 &&
         h >= 2 * ((points * 422 + 195) / 390) * scale && h <= 2 * ((points * 7 + 3) / 6) * scale) {
       char mode[32];
@@ -81,7 +81,7 @@ bool configure_display(const char* spec) {
       if (strcmp(spec, mode)) continue;
       g_id.panel_width = w;
       g_id.panel_height = h;
-      g_id.panel_ppi = (460 * w + 585) / 1170;
+      g_id.panel_ppi = (326 * w + 414) / 828;
       g_scale = scale;
       return true;
     }

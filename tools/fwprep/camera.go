@@ -20,7 +20,7 @@ type cameraLens struct {
 }
 
 // The phone's capture profile (board D27). The guest provider reads this path on every device.
-const cameraProfile = "System/Library/PrivateFrameworks/CMCapture.framework/D27/AVCaptureSession.plist"
+const cameraProfile = "System/Library/PrivateFrameworks/CMCapture.framework/N841/AVCaptureSession.plist"
 
 // The iPad's (iPad14,1, board J310), which CMCapture itself reads there.
 const padCameraProfile = "System/Library/PrivateFrameworks/CMCapture.framework/J310/AVCaptureSession.plist"

@@ -21,11 +21,11 @@ for src in tests/guest/*.c tests/guest/*.m; do
     metaltri|metalsurf|metalblur|metalfetch)
       # Their shaders (metaltri's), compiled here and carried in the binary.
       mkdir -p build/guest-shaders
-      xcrun -sdk iphoneos metal -mios-version-min=27.0 -c tests/guest/metaltri.metal -o build/guest-shaders/metaltri.air
+      xcrun -sdk iphoneos metal -mios-version-min=18.0 -c tests/guest/metaltri.metal -o build/guest-shaders/metaltri.air
       xcrun -sdk iphoneos metallib build/guest-shaders/metaltri.air -o build/guest-shaders/metaltri.metallib
       extra="-framework Metal -framework IOSurface -Wl,-sectcreate,__DATA,__metallib,build/guest-shaders/metaltri.metallib" ;;
   esac
-  xcrun -sdk iphoneos clang -arch arm64e -miphoneos-version-min=27.0 -O1 -g \
+  xcrun -sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 -O1 -g \
     -fobjc-arc -framework Foundation -framework IOKit $extra -lsqlite3 "$src" -o "build/guest/$name"
   # csreplace reads its own signature (csops), so it needs one: the iOS link leaves none.
   if [ "$name" = csreplace ]; then codesign -f -s - "build/guest/$name"; fi
@@ -39,7 +39,7 @@ codesign -f -s - --entitlements tests/guest/location-reader.entitlements build/g
 mkdir -p build/abi/xnu
 for src in tests/abi/*.c; do
   name=$(basename "${src%.c}")
-  xcrun -sdk iphoneos clang -arch arm64e -miphoneos-version-min=27.0 -O1 -g "$src" -o "build/guest/abi-$name"
+  xcrun -sdk iphoneos clang -arch arm64e -miphoneos-version-min=18.0 -O1 -g "$src" -o "build/guest/abi-$name"
   xcrun -sdk macosx clang -arch arm64 -O1 -g "$src" -o "build/abi/xnu/$name"
 done
 ls build/guest

@@ -170,7 +170,7 @@ void install() {
     put<uint8_t>(p, 0x036, static_cast<uint8_t>(ncpu));
     put<uint8_t>(p, 0x037, 14);                        // kernel page shift
     put<uint64_t>(p, 0x038, mem);
-    put<uint32_t>(p, 0x080, 0xda33d83d);               // CPUFAMILY_ARM_BLIZZARD_AVALANCHE (A15)
+    put<uint32_t>(p, 0x080, 0x07d34b9f);               // CPUFAMILY_ARM_VORTEX_TEMPEST (A12)
     put<uint32_t>(p, 0x084, 0);                        // dev firmware: no
     cpu_topo::fill_cpu_to_cluster(topo, p + 0x200, 256);  // _COMM_PAGE_CPU_TO_CLUSTER
   }

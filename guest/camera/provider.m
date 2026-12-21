@@ -792,7 +792,7 @@ int ISPCaptureDeviceCreate(CFAllocatorRef alloc, CFTypeRef deviceID,
                            CFTypeRef *out) {
   (void)deviceID;
   NSDictionary *profile = [NSDictionary dictionaryWithContentsOfFile:
-      @"/System/Library/PrivateFrameworks/CMCapture.framework/D27/AVCaptureSession.plist"];
+      @"/System/Library/PrivateFrameworks/CMCapture.framework/N841/AVCaptureSession.plist"];
   NSMutableArray *streams = [NSMutableArray array];
   NSArray *devices = profile[@"AVCaptureDevices"];
   for (NSDictionary *device in devices) {
