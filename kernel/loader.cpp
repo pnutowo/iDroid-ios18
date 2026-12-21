@@ -267,6 +267,54 @@ void restore_metal_compositor() {
       fatal("cache code at %#llx: %s", (unsigned long long)w.addr, strerror(errno));
 }
 
+// On iOS 18.7.2 (cache b0128e36...), non-stock phone aspect ratios (19:9, 20:9, 21:9) or custom
+// widths miss the exact Split* table and fall back at 0x186706664 to
+// _UIStatusBarVisualProvider_Fallback (the red rdar://45025538 bar). Point that fallback at the
+// closest native Split* visual provider for the active backing scale and width so every aspect
+// ratio renders a normal status bar fullscreen without affecting stock sizes, iPad, or CarPlay.
+void fix_ios18_status_bar() {
+  static constexpr uint8_t kIos18Uuid[16] = {
+      0xb0, 0x12, 0x8e, 0x36, 0xf7, 0x2e, 0x3b, 0xc0, 0x88, 0xdc, 0x2d, 0xe3, 0x13, 0x02, 0xb5, 0xa7};
+  if (memcmp(g_cache.uuid, kIos18Uuid, 16) != 0) return;
+  constexpr uint64_t kAdrpAddr = 0x186706664;
+  constexpr uint64_t kAddAddr = 0x186706668;
+  constexpr uint32_t kOrigAdrp = 0xD0340608;  // adrp x8, 0x1ee7c8000 (_UIStatusBarVisualProvider_Fallback)
+  constexpr uint32_t kOrigAdd = 0x9120A100;   // add  x0, x8, #0x828
+  if (!vm::range_in_guest(kAdrpAddr, 8)) return;
+  uint32_t cur_adrp = *reinterpret_cast<uint32_t*>(kAdrpAddr);
+  uint32_t cur_add = *reinterpret_cast<uint32_t*>(kAddAddr);
+  if (cur_adrp != kOrigAdrp || cur_add != kOrigAdd) {
+    logf("ikernel: iOS 18 status bar fallback instructions did not match; left unchanged");
+    return;
+  }
+  const unsigned scale = identity::display_scale();
+  const uint32_t width = identity::get().panel_width;
+  const uint32_t new_adrp = 0xD03406C8;  // adrp x8, 0x1ee7e0000 (Split* class page)
+  uint32_t new_add = 0x913C4100;         // _UIStatusBarVisualProvider_Split828  (0x1ee7e0f10)
+  const char* label = "Split828";
+  if (scale == 3) {
+    if (width >= 1284) {
+      new_add = 0x913B0100;  // Split1284 (0x1ee7e0ec0)
+      label = "Split1284";
+    } else if (width >= 1242) {
+      new_add = 0x913A6100;  // Split1242 (0x1ee7e0e98)
+      label = "Split1242";
+    } else if (width >= 1170) {
+      new_add = 0x91392100;  // Split1170 (0x1ee7e0e48)
+      label = "Split1170";
+    } else if (width >= 1125) {
+      new_add = 0x9136A100;  // Split1125 (0x1ee7e0da8)
+      label = "Split1125";
+    } else {
+      new_add = 0x9137E100;  // Split1080 (0x1ee7e0df8)
+      label = "Split1080";
+    }
+  }
+  if (!vm::write_code(kAdrpAddr, &new_adrp, 4) || !vm::write_code(kAddAddr, &new_add, 4))
+    fatal("cache code at %#llx: %s", (unsigned long long)kAdrpAddr, strerror(errno));
+  logf("ikernel: iOS 18 status bar fallback -> _UIStatusBarVisualProvider_%s (%ux@%u)", label, width, scale);
+}
+
 // The same for a cache whose patches fwprep keeps a list of its own for (a watch's: the
 // window server's two, and the face gallery left empty): fwprep wrote what its patches
 // replaced into a file beside the cache when it prepared this firmware (restoreFile in
@@ -853,6 +901,7 @@ void map_shared_cache(const char* guest_dir) {
     apply_cache_words(host, "idroid-cpu");
   }
   if (identity::ios()) apply_cache_words(host, "idroid-always");
+  if (identity::phone()) fix_ios18_status_bar();
   g_cache_cpu_apps = needs_cpu_apps();
   if (g_cache_cpu_apps) apply_cache_words(host, "idroid-cpu-apps");
   if (identity::phone()) set_counter_rate();

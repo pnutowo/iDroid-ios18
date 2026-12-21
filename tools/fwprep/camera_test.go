@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -333,5 +334,54 @@ func TestCameraResolutionPresets(t *testing.T) {
 		if m.AVCaptureSessionPresets["Photo"].DeviceFormat != sensor || (lens.Width >= 1280 && m.AVCaptureSessionPresets["High"].DeviceFormat != "720p30") {
 			t.Fatalf("other presets changed: %+v", m.AVCaptureSessionPresets)
 		}
+	}
+}
+
+func TestUnwrapShutterLiquidMetallib(t *testing.T) {
+	// Build a minimal 64-bit Mach-O containing (__TEXT, __metallib) with a padded MTLB payload.
+	mtlb := make([]byte, 32)
+	copy(mtlb[0:4], "MTLB")
+	binary.LittleEndian.PutUint64(mtlb[16:24], 28) // declared total size < section size
+	secOff := uint32(32 + 72 + 80)
+	buf := make([]byte, int(secOff)+len(mtlb))
+	binary.LittleEndian.PutUint32(buf[0:4], 0xFEEDFACF)
+	binary.LittleEndian.PutUint32(buf[16:20], 1)
+	binary.LittleEndian.PutUint32(buf[20:24], 72+80)
+	binary.LittleEndian.PutUint32(buf[32:36], 0x19)
+	binary.LittleEndian.PutUint32(buf[36:40], 72+80)
+	copy(buf[40:56], "__TEXT")
+	binary.LittleEndian.PutUint32(buf[96:100], 1)
+	sp := 32 + 72
+	copy(buf[sp:sp+16], "__metallib")
+	copy(buf[sp+16:sp+32], "__TEXT")
+	binary.LittleEndian.PutUint64(buf[sp+40:sp+48], uint64(len(mtlb)))
+	binary.LittleEndian.PutUint32(buf[sp+48:sp+52], secOff)
+	copy(buf[secOff:], mtlb)
+
+	root := t.TempDir()
+	path := filepath.Join(root, "System/Library/PrivateFrameworks/CameraUI.framework/ShutterLiquid.metallib")
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, buf, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := unwrapShutterLiquidMetallib(root); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(got, mtlb[:28]) {
+		t.Fatalf("unwrapped metallib len=%d err=%v, want %d bytes", len(got), err, 28)
+	}
+	orig, err := os.ReadFile(path + ".idroid-original")
+	if err != nil || !bytes.Equal(orig, buf) {
+		t.Fatalf("original backup mismatch: err=%v len=%d", err, len(orig))
+	}
+	// Second run is a no-op and preserves .idroid-original.
+	if err := unwrapShutterLiquidMetallib(root); err != nil {
+		t.Fatal(err)
+	}
+	if got2, err := os.ReadFile(path); err != nil || !bytes.Equal(got2, mtlb[:28]) {
+		t.Fatalf("second run changed metallib: err=%v len=%d", err, len(got2))
 	}
 }

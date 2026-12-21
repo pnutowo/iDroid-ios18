@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -123,6 +124,9 @@ func cameraCmd(args []string) error {
 		}
 	}
 	if err = defaultCameraEncoding(root); err != nil {
+		return err
+	}
+	if err = unwrapShutterLiquidMetallib(root); err != nil {
 		return err
 	}
 	// The D27 guest selects robust panorama without a working robust processor.
@@ -292,6 +296,84 @@ func writeCameraFile(path string, data []byte) error {
 		return err
 	}
 	return writeFileAtomic(path, data)
+}
+
+// On iOS 18, CameraUI's ShutterLiquid.metallib is a Mach-O precompiled AIR archive wrapping a
+// standard MTLB library in (__TEXT, __metallib). Passing the Mach-O wrapper directly makes
+// newBinaryArchiveWithDescriptor:error: fail and CameraUI crashes inserting nil into an NSArray.
+// Extract the inner MTLB idempotently (preserving .idroid-original) so Metal compiles it normally.
+func unwrapShutterLiquidMetallib(root string) error {
+	path := filepath.Join(root, "System/Library/PrivateFrameworks/CameraUI.framework/ShutterLiquid.metallib")
+	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	mtlb, ok := extractEmbeddedMetallib(raw)
+	if !ok {
+		return nil
+	}
+	orig := path + ".idroid-original"
+	if _, err := os.Stat(orig); os.IsNotExist(err) {
+		if err := writeFileAtomic(orig, raw); err != nil {
+			return err
+		}
+	}
+	return writeCameraFile(path, mtlb)
+}
+
+func extractEmbeddedMetallib(raw []byte) ([]byte, bool) {
+	if len(raw) < 32 || binary.LittleEndian.Uint32(raw[0:4]) != 0xFEEDFACF {
+		return nil, false
+	}
+	ncmds := binary.LittleEndian.Uint32(raw[16:20])
+	sizeofcmds := binary.LittleEndian.Uint32(raw[20:24])
+	if uint64(32)+uint64(sizeofcmds) > uint64(len(raw)) {
+		return nil, false
+	}
+	off := uint64(32)
+	end := uint64(32) + uint64(sizeofcmds)
+	for i := uint32(0); i < ncmds; i++ {
+		if off+8 > end {
+			return nil, false
+		}
+		cmd := binary.LittleEndian.Uint32(raw[off : off+4])
+		cmdsize := uint64(binary.LittleEndian.Uint32(raw[off+4 : off+8]))
+		if cmdsize < 8 || off+cmdsize > end {
+			return nil, false
+		}
+		if cmd == 0x19 && cmdsize >= 72 { // LC_SEGMENT_64
+			segname := string(bytes.TrimRight(raw[off+8:off+24], "\x00"))
+			nsects := uint64(binary.LittleEndian.Uint32(raw[off+64 : off+68]))
+			if segname == "__TEXT" && 72+nsects*80 <= cmdsize {
+				for s := uint64(0); s < nsects; s++ {
+					sp := off + 72 + s*80
+					sectname := string(bytes.TrimRight(raw[sp:sp+16], "\x00"))
+					if sectname != "__metallib" {
+						continue
+					}
+					secSize := binary.LittleEndian.Uint64(raw[sp+40 : sp+48])
+					secOff := uint64(binary.LittleEndian.Uint32(raw[sp+48 : sp+52]))
+					if secSize < 24 || secOff+secSize > uint64(len(raw)) {
+						return nil, false
+					}
+					sec := raw[secOff : secOff+secSize]
+					if string(sec[:4]) != "MTLB" {
+						return nil, false
+					}
+					total := binary.LittleEndian.Uint64(sec[16:24])
+					if total >= 24 && total <= uint64(len(sec)) {
+						return sec[:total], true
+					}
+					return sec, true
+				}
+			}
+		}
+		off += cmdsize
+	}
+	return nil, false
 }
 
 // The D27 software capture path can encode JPEG. Only seed the default when
