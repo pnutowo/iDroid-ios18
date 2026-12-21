@@ -329,6 +329,39 @@ func clearLaunchServicesCaches(root string) error {
 	return nil
 }
 
+// Older kernels returned a zero CPU grade for every iOS 18 executable.
+// Rebuild both LaunchServices indexes once, before lsd starts with the new kernel.
+func refreshArm64LaunchIndex(root string) error {
+	const stamp = "private/var/.idroid-grade-cputype-v1"
+	guest, err := os.OpenRoot(root)
+	if err != nil {
+		return err
+	}
+	defer guest.Close()
+	if _, err := guest.Lstat(stamp); !os.IsNotExist(err) {
+		return err
+	}
+	b, err := guest.ReadFile("System/Library/CoreServices/SystemVersion.plist")
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var sv struct{ ProductVersion string }
+	if _, err := plist.Unmarshal(b, &sv); err != nil || !strings.HasPrefix(sv.ProductVersion, "18.") {
+		return nil
+	}
+	if err := clearLaunchServicesCaches(root); err != nil {
+		return err
+	}
+	f, err := guest.OpenFile(stamp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	return f.Close()
+}
+
 // stageSystemApps moves removable system apps out of /private/var/staged_system_apps into
 // bundle containers under /private/var/containers/Bundle/Application/<UUID>/ (matching how
 // SystemAppMigrator installs them, but in O(1) via rename without copying ~1 GB through

@@ -95,3 +95,29 @@ func TestLegacyStoreContainerPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestArm64LaunchIndex(t *testing.T) {
+	root := t.TempDir()
+	cache := filepath.Join(root, "private/var/mobile/Containers/Data/InternalDaemon/F/Library/Caches")
+	version := filepath.Join(root, "System/Library/CoreServices/SystemVersion.plist")
+	for _, dir := range []string{cache, filepath.Dir(version)} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	db := filepath.Join(cache, "com.apple.LaunchServices-1-v2.csstore")
+	for i, v := range []string{"27.2", "18.7.2", "18.7.2"} {
+		if err := writePlist(version, map[string]any{"ProductVersion": v}); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(db, []byte("index"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := refreshArm64LaunchIndex(root); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(db); (i == 1 && !os.IsNotExist(err)) || (i != 1 && err != nil) {
+			t.Fatalf("pass %d: unexpected index status: %v", i, err)
+		}
+	}
+}

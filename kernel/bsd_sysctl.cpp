@@ -24,6 +24,7 @@
 #include "panel_clients.h"
 #include "loader.h"
 #include "log.h"
+#include "macho.h"
 #include "memobj.h"
 #include "path.h"
 #include "proc.h"
@@ -344,8 +345,21 @@ constexpr int kLocationWaitOid = 0x1ff9;  // net.idroid.location.wait (futex wai
 constexpr int kLocationOid = 0x1ffd;      // net.idroid.location (bypassing g_dyn)
 constexpr int kResolve4Oid = 0x1fff;  // net.idroid.resolve4 (bypassing g_dyn)
 constexpr int kProcCpuType = 0x1ffe;  // sysctl.proc_cputype, optionally followed by a guest PID
+constexpr char kGradeCpuTypeName[] = "kern.grade_cputype";
 constexpr char kProcCpuTypeName[] = "sysctl.proc_cputype";
 constexpr char kResolve4Name[] = "net.idroid.resolve4";
+
+// MobileInstallation passes the Mach-O CPU pair as newp and expects a positive
+// grade in oldp for a runnable slice. This is a query, not a stored setting.
+Sys grade_cputype(uint64_t oldp, uint64_t oldlenp, uint64_t newp, uint64_t newlen) {
+  uint32_t cpu[2];
+  if (newlen != sizeof cpu) return Sys::fail(d::EINVAL_);
+  if (!copy_in(cpu, newp, sizeof cpu)) return Sys::fail(d::EFAULT_);
+  const uint32_t subtype = cpu[1] & 0x00ffffff;  // strip Mach-O capability bits
+  const uint32_t grade = cpu[0] == macho::kCpuTypeArm64 && subtype <= 2 ? subtype + 1 : 0;
+  int err = sysctl_detail::write_oid_reply(oldp, oldlenp, &grade, sizeof grade, copy_in, copy_out);
+  return err ? Sys::fail(err) : Sys::ok();
+}
 
 Sys read_proc_cputype(int32_t target, uint64_t oldp, uint64_t oldlenp, uint64_t newp) {
   if (newp) return Sys::fail(d::EPERM_);
@@ -788,6 +802,8 @@ Sys sysctlbyname(Ctx& c, const uint64_t* a) {
     return net_mib(kIfCountOid, 5, a[2], a[3]);
   if (a[1] == sizeof(kResolve4Name) - 1 && !memcmp(nm, kResolve4Name, a[1])) return resolve4(a);
   if (a[1] == sizeof(kDns4Name) - 1 && !memcmp(nm, kDns4Name, a[1])) return dns4(a);
+  if (a[1] == sizeof(kGradeCpuTypeName) - 1 && !memcmp(nm, kGradeCpuTypeName, a[1]))
+    return grade_cputype(a[2], a[3], a[4], a[5]);
   if (a[1] == sizeof(kProcCpuTypeName) - 1 && !memcmp(nm, kProcCpuTypeName, a[1]))
     return read_proc_cputype(proc::self_pid(), a[2], a[3], a[4]);
   if (a[1] == sizeof(kMotionName) - 1 && !memcmp(nm, kMotionName, a[1])) return motion_value(a);

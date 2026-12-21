@@ -1024,6 +1024,11 @@ func jobCmd(args []string) (result error) {
 		}
 	}
 	stageErr := stageSystemApps(*root)
+	if stageErr == nil && !isWatch(*root) {
+		if err := refreshArm64LaunchIndex(*root); err != nil {
+			stageErr = fmt.Errorf("%w: %w", errLaunchIndex, err)
+		}
+	}
 	jobErr := disableDaemonsBut(filepath.Join(*root, "private/var/db/com.apple.xpc.launchd"), isWatch(*root), restored)
 	if jobErr == nil {
 		jobErr = pruneLaunchdCache(*root)

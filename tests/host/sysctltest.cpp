@@ -63,6 +63,25 @@ struct GuestMem {
 constexpr uint64_t kOidAddr = 0x10000;
 constexpr uint64_t kLenAddr = 0x20000;
 
+void check_cpu_grade() {
+  using namespace idroid;
+  const auto old_hi = vm::g_guest_hi;
+  vm::g_guest_hi = UINT64_MAX;
+  uint32_t grade = 0;
+  auto query = [&](uint32_t type, uint32_t subtype, size_t len = 8) {
+    uint32_t cpu[] = {type, subtype};
+    uint64_t cap = sizeof grade;
+    return trap::grade_cputype(reinterpret_cast<uint64_t>(&grade), reinterpret_cast<uint64_t>(&cap),
+                               reinterpret_cast<uint64_t>(cpu), len);
+  };
+  check(!query(0x0100000c, 0x80000002).err && grade > 0, "grade iOS 18 arm64e with ABI flag");
+  check(!query(0x0100000c, 0).err && grade > 0, "grade arm64");
+  check(!query(12, 9).err && grade == 0, "grade rejects 32-bit ARM");
+  check(!query(0x0100000c, 3).err && grade == 0, "grade rejects unknown subtype");
+  check(query(0x0100000c, 0, 4).err == d::EINVAL_, "grade rejects incomplete CPU pair");
+  vm::g_guest_hi = old_hi;
+}
+
 void check_procargs() {
   using namespace idroid;
   using trap::kern_procargs2;
@@ -272,6 +291,7 @@ int main() {
     check(memcmp(m.oid_buf, oid, sizeof oid) == 0, "valid 5-word OID bytes match");
   }
 
+  check_cpu_grade();
   check_procargs();
   check_name_and_format();
   if (failures) return 1;
