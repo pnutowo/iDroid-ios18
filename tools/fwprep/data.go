@@ -332,7 +332,7 @@ func clearLaunchServicesCaches(root string) error {
 // Older kernels returned a zero CPU grade for every iOS 18 executable.
 // Rebuild both LaunchServices indexes once, before lsd starts with the new kernel.
 func refreshArm64LaunchIndex(root string) error {
-	const stamp = "private/var/.idroid-grade-cputype-v1"
+	const stamp = "private/var/.idroid-grade-cputype-v2"
 	guest, err := os.OpenRoot(root)
 	if err != nil {
 		return err
