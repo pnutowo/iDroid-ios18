@@ -112,13 +112,6 @@ func cameraCmd(args []string) error {
 	if err = writeCameraFile(target, module); err != nil {
 		return err
 	}
-	legacy := isLegacyIosRoot(root)
-	if legacy {
-		h10Target := filepath.Join(root, "System/Library/MediaCapture/H10ISP.mediacapture")
-		if err = writeCameraFile(h10Target, module); err != nil {
-			return err
-		}
-	}
 	if err = writeCameraFile(path, profile); err != nil {
 		return err
 	}
@@ -144,24 +137,7 @@ func cameraCmd(args []string) error {
 			return err
 		}
 	}
-	return publishCameraServicesForRoot(filepath.Join(root, registryDir, registryFile), legacy)
-}
-
-func isLegacyIosRoot(root string) bool {
-	raw, err := os.ReadFile(filepath.Join(root, "System/Library/CoreServices/SystemVersion.plist"))
-	if err != nil {
-		return false
-	}
-	var sv map[string]any
-	if _, err := plist.Unmarshal(raw, &sv); err != nil {
-		return false
-	}
-	ver, _ := sv["ProductVersion"].(string)
-	var major int
-	if _, err := fmt.Sscanf(ver, "%d", &major); err != nil {
-		return false
-	}
-	return major > 0 && major < 26
+	return publishCameraServices(filepath.Join(root, registryDir, registryFile))
 }
 
 func configureCameraProfile(source []byte, lenses map[string]cameraLens) ([]byte, error) {
@@ -437,10 +413,6 @@ func seedCameraPreference(root, file, key string, value any) error {
 }
 
 func publishCameraServices(path string) error {
-	return publishCameraServicesForRoot(path, false)
-}
-
-func publishCameraServicesForRoot(path string, legacy bool) error {
 	tree, err := readRegistry(path)
 	if err != nil {
 		return err
@@ -454,16 +426,11 @@ func publishCameraServicesForRoot(path string, legacy bool) error {
 		}
 		ids := &ids{maxRegistryID(tree) + 1}
 		for _, s := range cameraServices(ids) {
-			if legacy && s.name == "iDroidCamera" {
-				s.class = "AppleH10CamIn"
-				s.chain = []string{"AppleH10CamIn", "IOService", "IORegistryEntry", "OSObject"}
-			}
 			idx := -1
 			for i, entry := range services {
 				node, _, _ := registryNodes(entry)
-				name, _ := node.get("name")
 				cls, _ := node.get("class")
-				if cls == vStr(s.class) || (s.name == "iDroidCamera" && name == vStr("iDroidCamera")) {
+				if cls == vStr(s.class) {
 					id, _ := node.get("id")
 					v, ok := id.(vNum)
 					if !ok {

@@ -331,6 +331,50 @@ void fix_ios18_status_bar() {
   }
 }
 
+// On iOS 18.7.2 (cache b0128e36...), CMCapture's fcc_probeCameraDriverService only probes
+// AppleH16CamIn / AppleH13CamIn / AppleH10CamIn / AppleH9CamIn -> H*ISP.mediacapture ->
+// H*ISPCaptureDeviceCreate, whereas iDroid ships AppleCamera -> ISP.mediacapture ->
+// ISPCaptureDeviceCreate. Rewrite the matching C-strings in place (each replacement is shorter
+// and NUL-terminated) so cameracaptured loads the existing ISP.mediacapture without rebuilding
+// the macOS guest bundle or changing registry.bin.
+void fix_ios18_camera_probe() {
+  static constexpr uint8_t kIos18Uuid[16] = {
+      0xb0, 0x12, 0x8e, 0x36, 0xf7, 0x2e, 0x3b, 0xc0, 0x88, 0xdc, 0x2d, 0xe3, 0x13, 0x02, 0xb5, 0xa7};
+  if (memcmp(g_cache.uuid, kIos18Uuid, 16) != 0) return;
+  if (!gpu::present() || gpu::kept_from("cameracaptured")) return;
+  struct Patch {
+    uint64_t addr;
+    const char* orig;
+    const char* repl;
+  };
+  static const Patch kPatches[] = {
+      // CMCapture (.13)
+      {0x1a68825fc, "AppleH16CamIn", "AppleCamera"},
+      {0x1a688260a, "/System/Library/MediaCapture/H16ISP.mediacapture",
+       "/System/Library/MediaCapture/ISP.mediacapture"},
+      {0x1a688263b, "H16ISPCaptureDeviceCreate", "ISPCaptureDeviceCreate"},
+      // Companion capture table (.05)
+      {0x192fbcdb4, "AppleH10CamIn", "AppleCamera"},
+      {0x192fbcdc2, "/System/Library/MediaCapture/H10ISP.mediacapture",
+       "/System/Library/MediaCapture/ISP.mediacapture"},
+      {0x192fbcdf3, "H10ISPCaptureDeviceCreate", "ISPCaptureDeviceCreate"},
+  };
+  int applied = 0;
+  for (const Patch& p : kPatches) {
+    const size_t olen = strlen(p.orig) + 1;
+    const size_t rlen = strlen(p.repl) + 1;
+    if (rlen > olen || !vm::range_in_guest(p.addr, olen)) continue;
+    if (memcmp(reinterpret_cast<const void*>(p.addr), p.orig, olen) != 0) continue;
+    if (!vm::write_code(p.addr, p.repl, rlen))
+      fatal("cache string at %#llx: %s", (unsigned long long)p.addr, strerror(errno));
+    applied++;
+  }
+  if (applied > 0)
+    logf("ikernel: iOS 18 camera probe redirected %d/6 entries -> AppleCamera/ISP.mediacapture", applied);
+  else
+    logf("ikernel: iOS 18 camera probe strings did not match; left unchanged");
+}
+
 // The same for a cache whose patches fwprep keeps a list of its own for (a watch's: the
 // window server's two, and the face gallery left empty): fwprep wrote what its patches
 // replaced into a file beside the cache when it prepared this firmware (restoreFile in
@@ -917,7 +961,10 @@ void map_shared_cache(const char* guest_dir) {
     apply_cache_words(host, "idroid-cpu");
   }
   if (identity::ios()) apply_cache_words(host, "idroid-always");
-  if (identity::phone()) fix_ios18_status_bar();
+  if (identity::phone()) {
+    fix_ios18_status_bar();
+    fix_ios18_camera_probe();
+  }
   g_cache_cpu_apps = needs_cpu_apps();
   if (g_cache_cpu_apps) apply_cache_words(host, "idroid-cpu-apps");
   if (identity::phone()) set_counter_rate();
