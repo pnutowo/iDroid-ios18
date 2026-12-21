@@ -180,11 +180,19 @@ final class Kernel {
             int quality = prefs.getInt(PhoneDisplay.SCALE, 2);
             int points = prefs.getInt(PhoneDisplay.WIDTH, 414);
             try {
-                display = Device.phoneDisplay(c, points, quality).effective(extra);
+                // On iOS 18 (e.g. iPhone11,8 XR), tall-screen heights like 828x1840@2 lack a
+                // matching _UIStatusBarVisualProvider and fall back to the red rdar:45025538 bar.
+                // Default to the stock 828x1792@2 geometry unless the user chose a custom width.
+                boolean legacyStock = !prefs.contains(PhoneDisplay.WIDTH) && isLegacyIos(root);
+                PhoneDisplay chosen = legacyStock ? new PhoneDisplay(414, quality)
+                        : Device.phoneDisplay(c, points, quality);
+                PhoneDisplay chosenLighter = legacyStock ? new PhoneDisplay(414, 2)
+                        : Device.phoneDisplay(c, points, 2);
+                display = chosen.effective(extra);
                 // Drawn on the CPU, every pixel is the processor's to draw and the link's to
                 // carry: the same layout at 2x has 4/9 of 3x's. --phone-display in
                 // ikernel.args still decides either.
-                lighter = Device.phoneDisplay(c, points, 2).effective(extra);
+                lighter = chosenLighter.effective(extra);
             } catch (IllegalArgumentException e) {
                 return launchFailed(c, boot, "Invalid phone display option", e);
             }
@@ -1127,6 +1135,30 @@ final class Kernel {
                 }
             }
             if (new File("/proc/" + pid).exists()) android.os.Process.killProcess(pid);
+        }
+    }
+
+    /** Whether root's SystemVersion.plist reports a pre-26 iOS release (such as iOS 18). */
+    private static boolean isLegacyIos(File root) {
+        File sv = new File(root, "System/Library/CoreServices/SystemVersion.plist");
+        if (!sv.isFile() || sv.length() > 65536) return false;
+        try {
+            byte[] buf = new byte[(int) sv.length()];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(sv)) {
+                int off = 0;
+                while (off < buf.length) {
+                    int n = in.read(buf, off, buf.length - off);
+                    if (n <= 0) break;
+                    off += n;
+                }
+            }
+            String text = new String(buf, java.nio.charset.StandardCharsets.UTF_8);
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("<key>ProductVersion</key>\\s*<string>(\\d+)")
+                    .matcher(text);
+            return m.find() && Integer.parseInt(m.group(1)) < 26;
+        } catch (IOException | RuntimeException e) {
+            return false;
         }
     }
 

@@ -19,7 +19,7 @@ import (
 
 // Bump whenever the pruning rules change so existing roots automatically re-prune from
 // launchd.plist.orig on the next `fwprep data`.
-const launchdPruneVersion = "p1-2-v34\n"
+const launchdPruneVersion = "p1-2-v35\n"
 
 // Daemons backed by the App cryptex (141-08824-252.dmg). When a root lacks
 // private/preboot/Cryptexes/App (e.g. an older root booting offline before backfill, or a
@@ -113,6 +113,9 @@ var launchdDisabledLabels = []string{
 	"com.apple.OTACrashCopier",
 	"com.apple.OTATaskingAgent",
 	"com.apple.mobile.softwareupdated",
+	// iOS 18 gpsd crash-loops immediately with "HAL connection Timeout" (no baseband/GNSS
+	// hardware on Android). Location fixes come from com.apple.locationd + idroid-location.
+	"com.apple.gpsd",
 	"com.apple.DumpBasebandCrash",
 	"com.apple.terminusd",
 

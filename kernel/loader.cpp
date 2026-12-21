@@ -240,6 +240,15 @@ void make_dynamic_region(const char* guest_dir) {
 // process's copy of the pages. A word that is neither the patch's nor the original's is
 // another cache: left alone.
 void restore_metal_compositor() {
+  static constexpr uint8_t kPhoneUuid[16] = {
+      0x20, 0x31, 0xcc, 0x2c, 0xa3, 0x38, 0x37, 0x4f, 0xac, 0x86, 0xd0, 0x4d, 0x7e, 0x4b, 0x2b, 0x5c};
+  static constexpr uint8_t kPadUuid[16] = {
+      0xa9, 0xb5, 0xc4, 0x9d, 0xec, 0x3a, 0x39, 0x07, 0x9f, 0x12, 0x6f, 0xb7, 0x34, 0xda, 0x05, 0xa1};
+  if (memcmp(g_cache.uuid, kPhoneUuid, 16) != 0 && memcmp(g_cache.uuid, kPadUuid, 16) != 0) {
+    // fwprep only patches QuartzCore to the CPU renderer on the known iOS 27.2.1 caches;
+    // other caches (e.g. iOS 18.7.2) leave QuartzCore untouched, so Metal is already active.
+    return;
+  }
   struct Word { uint64_t addr; uint32_t patched, original; };
   static const Word kWords[] = {
       {0x184301BB4, 0x140DBE09, 0xD503237F},  // AccelServer::renderer: b sw_renderer / pacibsp
