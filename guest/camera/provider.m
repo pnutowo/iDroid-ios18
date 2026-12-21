@@ -838,3 +838,9 @@ int ISPCaptureDeviceCreate(CFAllocatorRef alloc, CFTypeRef deviceID,
   fprintf(stderr, "camera-provider create %d\n", err);
   return err;
 }
+
+// iOS 18 CMCapture probes AppleH10CamIn -> H10ISP.mediacapture -> H10ISPCaptureDeviceCreate.
+int H10ISPCaptureDeviceCreate(CFAllocatorRef alloc, CFTypeRef deviceID,
+                              CFTypeRef *out) {
+  return ISPCaptureDeviceCreate(alloc, deviceID, out);
+}

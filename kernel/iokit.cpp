@@ -620,7 +620,7 @@ int add_node(const Value& v, int parent) {
       const Value* name = c.get("name");
       if (name && name->s == "iDroidCamera") {
         const Value* cls = c.get("class");
-        if (cls && cls->s == "AppleCamera" &&
+        if (cls && (cls->s == "AppleCamera" || cls->s == "AppleH10CamIn") &&
             (!gpu::present() || gpu::kept_from("cameracaptured"))) continue;
       }
       int ci = add_node(c, idx);
