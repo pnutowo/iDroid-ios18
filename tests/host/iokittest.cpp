@@ -103,6 +103,8 @@ namespace identity {
 unsigned display_scale() { return 2; }
 bool mac() { return g_test_mac; }
 bool phone() { return !g_test_mac; }
+bool ios() { return phone(); }
+unsigned os_major() { return 18; }
 const Identity& get() {
   static Identity i;
   return i;
@@ -802,6 +804,17 @@ static void test_touch_startup() {
   uint32_t pointer_tail = pointer[2];
   send(Input::kTouch, 1, 0, 0);
   uint32_t touch_down_tail = touch[2];
+  // One queue header, then a hand and its finger in iOS 18's 16.16 layout.
+  const auto* entry = touch + 3;
+  expect("iOS 18 touch packet size", entry[0], 28 + 2 * 104);
+  const auto* hand = entry + 1 + 28 / 4;
+  const auto* finger = hand + 104 / 4;
+  expect("hand size", hand[0], 104);
+  expect("finger size", finger[0], 104);
+  expect("finger center x", finger[4], 32768);
+  expect("finger center y", finger[5], 32768);
+  expect("finger index", finger[7], 1);
+  expect("finger down mask", finger[10], 3);
   send(Input::kTouch, 1, 0, 2);
   expect("ready touchscreen receives both down and up", touch_down_tail != 0 && touch[2] > touch_down_tail, 1);
   expect("ready direct touch does not move the trackpad queue", pointer[2], pointer_tail);

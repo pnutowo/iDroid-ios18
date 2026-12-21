@@ -3121,6 +3121,42 @@ struct HidEventHeader {
   uint32_t options, attribute_length, event_count;
 } __attribute__((packed));
 
+struct HidDigitizerEventData {  // IOHIDDigitizerEventData, 160 bytes
+  uint32_t size, type, options;
+  uint8_t depth, reserved[3];
+  double x, y, z;  // 0..1 across the surface
+  uint32_t transducer_index, transducer_type, identity, event_mask, child_event_mask, button_mask;
+  double tip_pressure, barrel_pressure, twist;
+  uint32_t orientation_type, pad;
+  double quality, density, irregularity, major_radius, minor_radius, accuracy;
+  uint32_t generation, will_update_mask, did_update_mask, pad2;
+};
+static_assert(sizeof(HidDigitizerEventData) == 160);
+
+// iOS 18 IOHIDEventCreateDigitizerEvent uses signed 16.16 fields, including
+// the six orientation values (quality or polar). The queue buffer is unaligned.
+struct HidDigitizer18 {
+  uint32_t size, type, options;
+  uint8_t depth, reserved[3];
+  int32_t x, y, z;
+  uint32_t transducer_index, transducer_type, identity, event_mask, child_event_mask, button_mask;
+  int32_t tip_pressure, barrel_pressure, twist;
+  uint32_t orientation_type;
+  int32_t quality, density, irregularity, major_radius, minor_radius, accuracy;
+  uint32_t generation, will_update_mask, did_update_mask;
+};
+static_assert(sizeof(HidDigitizer18) == 104);
+
+HidDigitizer18 digitizer18(const HidDigitizerEventData& e) {
+  auto fixed = [](double v) { return static_cast<int32_t>(v * 65536.0); };
+  return {sizeof(HidDigitizer18), e.type, e.options, e.depth, {},
+          fixed(e.x), fixed(e.y), fixed(e.z),
+          e.transducer_index, e.transducer_type, e.identity, e.event_mask, e.child_event_mask, e.button_mask,
+          fixed(e.tip_pressure), fixed(e.barrel_pressure), fixed(e.twist), e.orientation_type,
+          fixed(e.quality), fixed(e.density), fixed(e.irregularity), fixed(e.major_radius),
+          fixed(e.minor_radius), fixed(e.accuracy), e.generation, e.will_update_mask, e.did_update_mask};
+}
+
 // The service's queue (data_queue_put). Lock held. Nothing before the client has given its
 // port: the reader is only told when the queue goes from empty to not, so an event queued
 // before then would leave every later one unread.
@@ -3138,27 +3174,25 @@ void hid_enqueue(HidService& d, void* data, uint32_t size) {
       if (src > size || size - src < sizeof(uint32_t)) return;
       uint32_t len;
       memcpy(&len, bytes + src, sizeof len);
-      if (len < sizeof len || len > size - src) return;
-      if (i) memmove(bytes + dst, bytes + src, len);
-      dst += len;
+      if (len < 2 * sizeof(uint32_t) || len > size - src) return;
+      uint32_t type;
+      memcpy(&type, bytes + src + sizeof len, sizeof type);
+      if (type == 11 && len == sizeof(HidDigitizerEventData)) {
+        HidDigitizerEventData event;
+        memcpy(&event, bytes + src, sizeof event);
+        const auto compact = digitizer18(event);
+        memcpy(bytes + dst, &compact, sizeof compact);
+        dst += sizeof compact;
+      } else {
+        if (i) memmove(bytes + dst, bytes + src, len);
+        dst += len;
+      }
       src += len;
     }
     size = dst;
   }
   data_queue_put(d.queue, kHidQueueSize, d.notify_port, data, size);  // full: the event is lost
 }
-
-struct HidDigitizerEventData {  // IOHIDDigitizerEventData, 160 bytes
-  uint32_t size, type, options;
-  uint8_t depth, reserved[3];
-  double x, y, z;  // 0..1 across the surface
-  uint32_t transducer_index, transducer_type, identity, event_mask, child_event_mask, button_mask;
-  double tip_pressure, barrel_pressure, twist;
-  uint32_t orientation_type, pad;
-  double quality, density, irregularity, major_radius, minor_radius, accuracy;
-  uint32_t generation, will_update_mask, did_update_mask, pad2;
-};
-static_assert(sizeof(HidDigitizerEventData) == 160);
 
 struct HidKeyboardEventData {  // IOHIDKeyboardEventData, 32 bytes
   uint32_t size, type, options;
