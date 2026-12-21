@@ -44,7 +44,7 @@
 
     <application
         android:name=".IdroidApp"
-        android:label="iDroid 0.11 iOS 18"
+        android:label="iDroid IOS18"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:extractNativeLibs="true"

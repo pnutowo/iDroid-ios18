@@ -268,51 +268,67 @@ void restore_metal_compositor() {
 }
 
 // On iOS 18.7.2 (cache b0128e36...), non-stock phone aspect ratios (19:9, 20:9, 21:9) or custom
-// widths miss the exact Split* table and fall back at 0x186706664 to
-// _UIStatusBarVisualProvider_Fallback (the red rdar://45025538 bar). Point that fallback at the
-// closest native Split* visual provider for the active backing scale and width so every aspect
-// ratio renders a normal status bar fullscreen without affecting stock sizes, iPad, or CarPlay.
+// widths miss the exact Split* table and fall back to *_Fallback (the red rdar://45025538 bar)
+// in both UIKitCore (0x186706664) and SystemStatusUI (0x1d7d1a2f0, used by SpringBoard on iOS 18).
+// Point both fallbacks at the closest native Split* visual provider for the active backing scale
+// and width so every aspect ratio renders a normal status bar fullscreen without affecting stock
+// sizes, iPad, or CarPlay.
 void fix_ios18_status_bar() {
   static constexpr uint8_t kIos18Uuid[16] = {
       0xb0, 0x12, 0x8e, 0x36, 0xf7, 0x2e, 0x3b, 0xc0, 0x88, 0xdc, 0x2d, 0xe3, 0x13, 0x02, 0xb5, 0xa7};
   if (memcmp(g_cache.uuid, kIos18Uuid, 16) != 0) return;
-  constexpr uint64_t kAdrpAddr = 0x186706664;
-  constexpr uint64_t kAddAddr = 0x186706668;
-  constexpr uint32_t kOrigAdrp = 0xD0340608;  // adrp x8, 0x1ee7c8000 (_UIStatusBarVisualProvider_Fallback)
-  constexpr uint32_t kOrigAdd = 0x9120A100;   // add  x0, x8, #0x828
-  if (!vm::range_in_guest(kAdrpAddr, 8)) return;
-  uint32_t cur_adrp = *reinterpret_cast<uint32_t*>(kAdrpAddr);
-  uint32_t cur_add = *reinterpret_cast<uint32_t*>(kAddAddr);
-  if (cur_adrp != kOrigAdrp || cur_add != kOrigAdd) {
-    logf("ikernel: iOS 18 status bar fallback instructions did not match; left unchanged");
-    return;
-  }
   const unsigned scale = identity::display_scale();
   const uint32_t width = identity::get().panel_width;
-  const uint32_t new_adrp = 0xD03406C8;  // adrp x8, 0x1ee7e0000 (Split* class page)
-  uint32_t new_add = 0x913C4100;         // _UIStatusBarVisualProvider_Split828  (0x1ee7e0f10)
   const char* label = "Split828";
+  uint32_t ui_add = 0x913C4100;    // _UIStatusBarVisualProvider_Split828   (0x1ee7e0f10)
+  uint32_t stui_add = 0x91302100;  // STUIStatusBarVisualProvider_Split828  (0x1ee6b2c08)
   if (scale == 3) {
     if (width >= 1284) {
-      new_add = 0x913B0100;  // Split1284 (0x1ee7e0ec0)
+      ui_add = 0x913B0100;    // 0x1ee7e0ec0
+      stui_add = 0x912EE100;  // 0x1ee6b2bb8
       label = "Split1284";
     } else if (width >= 1242) {
-      new_add = 0x913A6100;  // Split1242 (0x1ee7e0e98)
+      ui_add = 0x913A6100;    // 0x1ee7e0e98
+      stui_add = 0x912E4100;  // 0x1ee6b2b90
       label = "Split1242";
     } else if (width >= 1170) {
-      new_add = 0x91392100;  // Split1170 (0x1ee7e0e48)
+      ui_add = 0x91392100;    // 0x1ee7e0e48
+      stui_add = 0x912D0100;  // 0x1ee6b2b40
       label = "Split1170";
     } else if (width >= 1125) {
-      new_add = 0x9136A100;  // Split1125 (0x1ee7e0da8)
+      ui_add = 0x9136A100;    // 0x1ee7e0da8
+      stui_add = 0x912C6100;  // 0x1ee6b2b18
       label = "Split1125";
     } else {
-      new_add = 0x9137E100;  // Split1080 (0x1ee7e0df8)
+      ui_add = 0x9137E100;    // 0x1ee7e0df8
+      stui_add = 0x912B2100;  // 0x1ee6b2ac8
       label = "Split1080";
     }
   }
-  if (!vm::write_code(kAdrpAddr, &new_adrp, 4) || !vm::write_code(kAddAddr, &new_add, 4))
-    fatal("cache code at %#llx: %s", (unsigned long long)kAdrpAddr, strerror(errno));
-  logf("ikernel: iOS 18 status bar fallback -> _UIStatusBarVisualProvider_%s (%ux@%u)", label, width, scale);
+  struct Site {
+    const char* name;
+    uint64_t addr;
+    uint32_t orig0, orig1;
+    uint32_t new0, new1;
+  };
+  const Site sites[] = {
+      // UIKitCore: adrp x8, 0x1ee7c8000; add x0, x8, #0x828 -> adrp x8, 0x1ee7e0000; add x0, x8, #off
+      {"UIKitCore", 0x186706664, 0xD0340608, 0x9120A100, 0xD03406C8, ui_add},
+      // SystemStatusUI: adrp x8, 0x1e8bb4000; ldr x0, [x8, #0x238] -> adrp x8, 0x1ee6b2000; add x0, x8, #off
+      {"SystemStatusUI", 0x1d7d1a2f0, 0xD00874C8, 0xF9411D00, 0x900B4CC8, stui_add},
+  };
+  for (const Site& s : sites) {
+    if (!vm::range_in_guest(s.addr, 8)) continue;
+    uint32_t cur0 = *reinterpret_cast<uint32_t*>(s.addr);
+    uint32_t cur1 = *reinterpret_cast<uint32_t*>(s.addr + 4);
+    if (cur0 != s.orig0 || cur1 != s.orig1) {
+      logf("ikernel: iOS 18 %s status bar fallback did not match; left unchanged", s.name);
+      continue;
+    }
+    if (!vm::write_code(s.addr, &s.new0, 4) || !vm::write_code(s.addr + 4, &s.new1, 4))
+      fatal("cache code at %#llx: %s", (unsigned long long)s.addr, strerror(errno));
+    logf("ikernel: iOS 18 %s status bar fallback -> %s (%ux@%u)", s.name, label, width, scale);
+  }
 }
 
 // The same for a cache whose patches fwprep keeps a list of its own for (a watch's: the
