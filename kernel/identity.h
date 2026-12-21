@@ -34,5 +34,7 @@ bool mac();
 // Whether the root's system is iOS, a phone's or an iPad's (iPadOS): what the two have in
 // common and a watch's has not (launchd's personas).
 bool ios();
+// Major OS version parsed from os_version (e.g. 18 for iOS 18.7.2, 27 for iOS 27.2.1).
+unsigned os_major();
 
 }  // namespace idroid::identity

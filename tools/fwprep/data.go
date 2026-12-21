@@ -394,11 +394,14 @@ func stageSystemApps(root string) error {
 		return err
 	}
 
+	coreServices := filepath.Join(root, "System/Library/CoreServices")
 	for name := range prunedPosterApps {
-		src := filepath.Join(apps, name)
-		if _, err := os.Lstat(src); err == nil {
-			if err := moveReplace(src, filepath.Join(pruned, name)); err != nil {
-				return err
+		for _, dir := range []string{apps, coreServices} {
+			src := filepath.Join(dir, name)
+			if _, err := os.Lstat(src); err == nil {
+				if err := moveReplace(src, filepath.Join(pruned, name)); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -648,6 +651,7 @@ func syncSpringBoardManagedPrefs(root string, setLockscreen, lockscreen, fill bo
 		doc := map[string]any{}
 		if !setLockscreen || !lockscreen {
 			doc["SBDontLockEver"] = true
+			doc["SBDontLockAfterCrash"] = true
 		}
 		if fill {
 			doc[islandFillKey] = true
@@ -699,17 +703,24 @@ func syncSpringBoardManagedPrefs(root string, setLockscreen, lockscreen, fill bo
 	changed := false
 	if setLockscreen {
 		if lockscreen {
-			if _, ok := doc["SBDontLockEver"]; ok {
-				delete(doc, "SBDontLockEver")
-				changed = true
+			for _, k := range []string{"SBDontLockEver", "SBDontLockAfterCrash"} {
+				if _, ok := doc[k]; ok {
+					delete(doc, k)
+					changed = true
+				}
 			}
-		} else if v, ok := doc["SBDontLockEver"].(bool); !ok || !v {
-			doc["SBDontLockEver"] = true
-			changed = true
+		} else {
+			for _, k := range []string{"SBDontLockEver", "SBDontLockAfterCrash"} {
+				if v, ok := doc[k].(bool); !ok || !v {
+					doc[k] = true
+					changed = true
+				}
+			}
 		}
 	} else if len(doc) == 0 || (len(doc) == 1 && hasFill) {
 		// Earlier builds overwrote this plist with only SBAlwaysRenderSystemApertureFillOnGPU.
 		doc["SBDontLockEver"] = true
+		doc["SBDontLockAfterCrash"] = true
 		changed = true
 	}
 	if fill {

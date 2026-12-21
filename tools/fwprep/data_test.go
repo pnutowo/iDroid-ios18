@@ -43,6 +43,7 @@ func TestStageSystemApps(t *testing.T) {
 	// must migrate into bundle containers and clear stale LaunchServices caches.
 	writeTestApp(t, filepath.Join(root, "Applications/Preferences.app"), "com.apple.Preferences", "1")
 	writeTestApp(t, filepath.Join(root, "Applications/PridePosterApp.app"), "com.apple.PridePoster", "1")
+	writeTestApp(t, filepath.Join(root, "System/Library/CoreServices/AegirProxyApp.app"), "com.apple.AegirProxyApp", "1")
 	writeTestApp(t, filepath.Join(root, "Applications/Home.app"), "com.apple.Home", "1")
 	if err := os.MkdirAll(filepath.Join(placeholders, "Home.app"), 0o755); err != nil {
 		t.Fatal(err)
@@ -102,7 +103,7 @@ func TestStageSystemApps(t *testing.T) {
 	if _, err := os.Stat(lsCache); !os.IsNotExist(err) {
 		t.Fatalf("stale LaunchServices cache should have been cleared on migration: %v", err)
 	}
-	for _, poster := range []string{"EmojiPoster.app", "PridePosterApp.app"} {
+	for _, poster := range []string{"AegirProxyApp.app", "EmojiPoster.app", "PridePosterApp.app"} {
 		if _, err := os.Stat(filepath.Join(root, "Applications", poster)); !os.IsNotExist(err) {
 			t.Fatalf("poster proxy %s should not be in /Applications", poster)
 		}
@@ -603,7 +604,7 @@ func TestSyncSpringBoardIslandFillRecoveryAndXML(t *testing.T) {
 		t.Fatalf("missing fill=false: %v", err)
 	}
 	doc, format := readSpringBoardPlist(t, path)
-	if format != plist.BinaryFormat || doc["SBDontLockEver"] != true || len(doc) != 1 {
+	if format != plist.BinaryFormat || doc["SBDontLockEver"] != true || doc["SBDontLockAfterCrash"] != true || len(doc) != 2 {
 		t.Fatalf("missing fill=false mismatch: format=%d doc=%#v", format, doc)
 	}
 	beforeNoop, _ := os.ReadFile(path)
@@ -620,7 +621,7 @@ func TestSyncSpringBoardIslandFillRecoveryAndXML(t *testing.T) {
 		t.Fatalf("missing fill=true: %v", err)
 	}
 	doc, format = readSpringBoardPlist(t, pathFill)
-	if format != plist.BinaryFormat || doc["SBDontLockEver"] != true || doc[islandFillKey] != true || len(doc) != 2 {
+	if format != plist.BinaryFormat || doc["SBDontLockEver"] != true || doc["SBDontLockAfterCrash"] != true || doc[islandFillKey] != true || len(doc) != 3 {
 		t.Fatalf("missing fill=true mismatch: format=%d doc=%#v", format, doc)
 	}
 
@@ -637,7 +638,7 @@ func TestSyncSpringBoardIslandFillRecoveryAndXML(t *testing.T) {
 			t.Fatalf("1-key recovery fill=%v: %v", fill, err)
 		}
 		doc, format = readSpringBoardPlist(t, path)
-		if format != plist.XMLFormat || doc["SBDontLockEver"] != true {
+		if format != plist.XMLFormat || doc["SBDontLockEver"] != true || doc["SBDontLockAfterCrash"] != true {
 			t.Fatalf("1-key recovery fill=%v lost SBDontLockEver: format=%d doc=%#v", fill, format, doc)
 		}
 		if _, ok := doc["SBDisallowGlassTime"]; ok {
@@ -872,8 +873,8 @@ func TestDataCmdSpringBoardPreservesXMLAndRejectsSymlink(t *testing.T) {
 		t.Fatalf("dataCmd -island-fill yes: %v", err)
 	}
 	doc, format := readSpringBoardPlist(t, path)
-	if format != plist.XMLFormat || doc["Custom"] != "keep" || doc["SBDontLockEver"] != true ||
-		doc[islandFillKey] != true || len(doc) != 3 {
+	if format != plist.XMLFormat || doc["Custom"] != "keep" || doc["SBDontLockEver"] != true || doc["SBDontLockAfterCrash"] != true ||
+		doc[islandFillKey] != true || len(doc) != 4 {
 		t.Fatalf("dataCmd -island-fill yes mismatch: format=%d doc=%#v", format, doc)
 	}
 	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
@@ -912,7 +913,7 @@ func TestDataCmdSpringBoardPreservesXMLAndRejectsSymlink(t *testing.T) {
 		t.Fatalf("dataCmd -island-fill keep (missing): %v", err)
 	}
 	doc, format = readSpringBoardPlist(t, path)
-	if format != plist.BinaryFormat || doc["SBDontLockEver"] != true || len(doc) != 1 {
+	if format != plist.BinaryFormat || doc["SBDontLockEver"] != true || doc["SBDontLockAfterCrash"] != true || len(doc) != 2 {
 		t.Fatalf("dataCmd -island-fill keep (missing) mismatch: format=%d doc=%#v", format, doc)
 	}
 

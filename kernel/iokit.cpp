@@ -3116,18 +3116,37 @@ void touches_note(uint64_t arrived, uint64_t stamped) {
   moves = 0;
 }
 
-// The service's queue (data_queue_put). Lock held. Nothing before the client has given its
-// port: the reader is only told when the queue goes from empty to not, so an event queued
-// before then would leave every later one unread.
-void hid_enqueue(HidService& d, const void* data, uint32_t size) {
-  if (!d.queue || !d.notify_port) return;
-  data_queue_put(d.queue, kHidQueueSize, d.notify_port, data, size);  // full: the event is lost
-}
-
 struct HidEventHeader {
   uint64_t timestamp, sender;
   uint32_t options, attribute_length, event_count;
 } __attribute__((packed));
+
+// The service's queue (data_queue_put). Lock held. Nothing before the client has given its
+// port: the reader is only told when the queue goes from empty to not, so an event queued
+// before then would leave every later one unread.
+void hid_enqueue(HidService& d, void* data, uint32_t size) {
+  if (!d.queue || !d.notify_port) return;
+  // iOS 18 reads one queue header followed by contiguous event data. Newer
+  // guests expect a header per event. Compact only our local outgoing reports.
+  auto* bytes = static_cast<uint8_t*>(data);
+  HidEventHeader head;
+  memcpy(&head, bytes, sizeof head);
+  if (head.event_count > 1 && identity::ios() && identity::os_major() == 18) {
+    uint32_t src = sizeof head, dst = sizeof head;
+    for (uint32_t i = 0; i < head.event_count; ++i) {
+      if (i) src += sizeof head;
+      if (src > size || size - src < sizeof(uint32_t)) return;
+      uint32_t len;
+      memcpy(&len, bytes + src, sizeof len);
+      if (len < sizeof len || len > size - src) return;
+      if (i) memmove(bytes + dst, bytes + src, len);
+      dst += len;
+      src += len;
+    }
+    size = dst;
+  }
+  data_queue_put(d.queue, kHidQueueSize, d.notify_port, data, size);  // full: the event is lost
+}
 
 struct HidDigitizerEventData {  // IOHIDDigitizerEventData, 160 bytes
   uint32_t size, type, options;
@@ -3647,7 +3666,7 @@ static_assert(sizeof(HidOrientationEventData) == 36);
 // Which way up the phone is held, as UIDeviceOrientation numbers it (1 portrait .. 6 face
 // down): locationd takes usage 100 + it. The AOP's time of the sample comes in a child, a
 // vendor-defined event (Apple's page 0xFF15, usage 2, a u64): locationd skips an orientation
-// whose time is not after the last one's. Each event of a queue entry has its own header.
+// whose time is not after the last one's. hid_enqueue strips the child header on iOS 18.
 void orientation_from_host(HidService& d, uint32_t orientation, uint64_t time_ns) {
   if (orientation < 1 || orientation > 6) return;
   struct {
@@ -3883,7 +3902,7 @@ void service_properties(int node, uint32_t generation, const Request& rq) {
   hostlink::sensor_interval(m->sensor, static_cast<uint32_t>(interval->integer()));
 }
 
-// IOHIDEventCreateWithBytesInternal reads doubles and a header per child,
+// On newer guests IOHIDEventCreateWithBytesInternal reads doubles and a header per child,
 // unlike IOHIDEventCreateData's compact external format.
 void pointer_event(HidService& d, uint32_t previous, uint32_t buttons, double x, double y, uint64_t timestamp) {
   struct {
