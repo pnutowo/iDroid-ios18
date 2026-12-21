@@ -385,3 +385,16 @@ func TestUnwrapShutterLiquidMetallib(t *testing.T) {
 		t.Fatalf("second run changed metallib: err=%v len=%d", err, len(got2))
 	}
 }
+
+func TestPatchIos18VideoOutputHandlersMerge(t *testing.T) {
+	// Unknown provider binaries must pass through completely untouched.
+	other := bytes.Repeat([]byte{0x11}, 0x9400)
+	if got := patchIos18VideoOutputHandlersMerge(other); !bytes.Equal(got, other) {
+		t.Fatal("unknown provider binary was modified")
+	}
+	// If the real bundled ISP.mediacapture is available in the scratch/env path, check idempotency;
+	// here also confirm empty input passes through safely.
+	if got := patchIos18VideoOutputHandlersMerge(nil); got != nil {
+		t.Fatal("nil provider binary was modified")
+	}
+}

@@ -4,7 +4,9 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -105,6 +107,7 @@ func cameraCmd(args []string) error {
 	if len(module) == 0 {
 		return fmt.Errorf("empty camera provider")
 	}
+	module = patchIos18VideoOutputHandlersMerge(module)
 	target := filepath.Join(root, "System/Library/MediaCapture/ISP.mediacapture")
 	if err = os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 		return err
@@ -285,6 +288,61 @@ func configureCameraProfile(source []byte, lenses map[string]cameraLens) ([]byte
 		}
 	}
 	return plist.Marshal(profile, plist.BinaryFormat)
+}
+
+// On iOS 18.7.2, CMCapture's BWMultiStreamCameraSourceNode updates VideoOutputHandlers
+// incrementally (PrimaryScaler, StillImage, SecondaryScaler, then Metadata). The bundled
+// ISP.mediacapture replaces state->properties[@"VideoOutputHandlers"] wholesale in set(),
+// dropping PrimaryScaler and StillImage so start_stream() returns -12780 and pump() emits
+// zero frames. Merge incoming NSDictionary entries into the existing VideoOutputHandlers
+// dictionary (releasing the temporary mutable copy via _objc_release_x8) without rebuilding
+// the macOS guest bundle. Strictly gated on the known binary SHA-256 and original bytes so
+// future provider rebuilds pass through untouched.
+func patchIos18VideoOutputHandlersMerge(module []byte) []byte {
+	const (
+		knownSHA256 = "8d08d7e0d189046c219d20adcae939ac146700cae188922e72042327054138ab"
+		hookOffset  = 0x50c8
+		hookOrig    = 0xaa1403e2 // mov x2, x20
+		hookBranch  = 0x14000fce // b 0x9000
+		caveOffset  = 0x9000
+	)
+	sum := sha256.Sum256(module)
+	if hex.EncodeToString(sum[:]) != knownSHA256 {
+		return module
+	}
+	cave := []uint32{
+		0xd10403ff, 0xa9007bfd, 0xa90163f7, 0xa9026bf9, 0xa90373fb, 0xaa0003f7,
+		0xaa0103f8, 0xaa1503e0, 0xf0000001, 0x9116c021, 0x97fffb70, 0x35000040,
+		0x1400003f, 0xb40007d6, 0xf0000028, 0xf9412d00, 0x97fffc8e, 0xaa0003f9,
+		0xaa1603e0, 0xaa1903e1, 0x97fffc8e, 0x360006c0, 0xaa1403e0, 0xaa1903e1,
+		0x97fffc8a, 0x36000640, 0xaa1603e0, 0xf0000028, 0xf940d101, 0x97fffc79,
+		0xaa0003f9, 0xb4000580, 0xf90023ff, 0xf90027ff, 0xf9002bff, 0xf9002fff,
+		0xf90033ff, 0xf90037ff, 0xf9003bff, 0xf9003fff, 0xaa1403e0, 0xf0000028,
+		0xf940b901, 0x910103e2, 0x910203e3, 0x52800204, 0x97fffc68, 0xaa0003fa,
+		0xb400027a, 0xd280001b, 0xf94027e8, 0xf87b791c, 0xaa1403e0, 0xf0000028,
+		0xf940b501, 0xaa1c03e2, 0x97fffc5e, 0xaa0003e2, 0xb40000a2, 0xaa1903e0,
+		0xaa1803e1, 0xaa1c03e3, 0x97fffc58, 0x9100077b, 0xeb1a037f, 0x54fffe23,
+		0x17ffffe6, 0xaa1703e0, 0xaa1803e1, 0xaa1903e2, 0xaa1503e3, 0x97fffc4f,
+		0xaa1903e8, 0x97fffc6d, 0x14000006, 0xaa1703e0, 0xaa1803e1, 0xaa1403e2,
+		0xaa1503e3, 0x97fffc47, 0xa94373fb, 0xa9426bf9, 0xa94163f7, 0xa9407bfd,
+		0x910403ff, 0x17ffefe5,
+	}
+	caveBytes := len(cave) * 4
+	if caveOffset+caveBytes > len(module) || binary.LittleEndian.Uint32(module[hookOffset:hookOffset+4]) != hookOrig {
+		return module
+	}
+	for _, b := range module[caveOffset : caveOffset+caveBytes] {
+		if b != 0 {
+			return module
+		}
+	}
+	out := make([]byte, len(module))
+	copy(out, module)
+	binary.LittleEndian.PutUint32(out[hookOffset:hookOffset+4], hookBranch)
+	for i, w := range cave {
+		binary.LittleEndian.PutUint32(out[caveOffset+i*4:caveOffset+(i+1)*4], w)
+	}
+	return out
 }
 
 func writeCameraFile(path string, data []byte) error {
