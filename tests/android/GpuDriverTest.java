@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.idroid.ios18;
+package dev.idroid.ios18v11;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -356,17 +356,17 @@ public class GpuDriverTest {
             checkCacheReset(home);
             checkAdapterCompositor(home, log);
             List<String> expected = new java.util.ArrayList<>(Arrays.asList(
-                    "--gpu", "@dev.idroid.ios18.gpu", "--gpu-only", "MercuryPosterExtension",
+                    "--gpu", "@dev.idroid.ios18v11.gpu", "--gpu-only", "MercuryPosterExtension",
                     "--gpu-only", "CollectionsPoster"));
             if (!Gpu.serviceOptions(home, true, true).equals(expected)) throw new AssertionError("no ISP");
-            List<String> noCapture = Arrays.asList("--gpu", "@dev.idroid.ios18.gpu",
+            List<String> noCapture = Arrays.asList("--gpu", "@dev.idroid.ios18v11.gpu",
                     "--gpu-not", "cameracaptured");
             if (!Gpu.serviceOptions(home, false, true).equals(noCapture)) throw new AssertionError("no ISP, full");
             Files.createDirectories(isp.getParentFile().toPath());
             Files.createFile(isp.toPath());
             if (!Gpu.serviceOptions(home, true, false).equals(expected)) throw new AssertionError("off, restricted");
             if (!Gpu.serviceOptions(home, false, false).equals(noCapture)) throw new AssertionError("off, full");
-            if (!Gpu.serviceOptions(home, false, true).equals(Arrays.asList("--gpu", "@dev.idroid.ios18.gpu")))
+            if (!Gpu.serviceOptions(home, false, true).equals(Arrays.asList("--gpu", "@dev.idroid.ios18v11.gpu")))
                 throw new AssertionError("on again, full");
             expected.addAll(Arrays.asList("--gpu-only", "cameracaptured"));
             if (!Gpu.serviceOptions(home, true, true).equals(expected)) throw new AssertionError("ISP preview");

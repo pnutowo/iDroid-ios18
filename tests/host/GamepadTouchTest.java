@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.idroid.ios18;
+package dev.idroid.ios18v11;
 
 public final class GamepadTouchTest {
     private static void check(boolean condition, String message) {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.idroid.ios18;
+package dev.idroid.ios18v11;
 
-import static dev.idroid.ios18.GamepadAudio.identifies;
-import static dev.idroid.ios18.GamepadAudio.playback;
+import static dev.idroid.ios18v11.GamepadAudio.identifies;
+import static dev.idroid.ios18v11.GamepadAudio.playback;
 
 /** Host JVM: no USB devices, Android services or media playback needed. */
 public final class GamepadAudioTest {

@@ -351,7 +351,7 @@ jobs:
           mkdir -p build/hid-tests
           for test in GamepadAudio GamepadInput GamepadPairing GamepadRumble GamepadTouch KeyboardUsage MouseState; do
             javac --release 8 -Xlint:-options -cp "$CP" -d build/hid-tests "tests/host/${test}Test.java"
-            java -cp "build/hid-tests:$CP" "dev.idroid.ios18.${test}Test"
+            java -cp "build/hid-tests:$CP" "dev.idroid.ios18v11.${test}Test"
           done
 
       - name: GPU driver selection
@@ -359,7 +359,7 @@ jobs:
           CP="build/apk/classes:$ANDROID_HOME/platforms/android-37.0/android.jar"
           mkdir -p build/gpu-tests
           javac --release 8 -Xlint:-options -cp "$CP" -d build/gpu-tests tests/android/GpuDriverTest.java
-          java -cp "build/gpu-tests:$CP" dev.idroid.ios18.GpuDriverTest
+          java -cp "build/gpu-tests:$CP" dev.idroid.ios18v11.GpuDriverTest
 
       - uses: actions/upload-artifact@v7
         with:

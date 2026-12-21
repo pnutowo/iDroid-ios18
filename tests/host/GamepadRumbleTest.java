@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.idroid.ios18;
+package dev.idroid.ios18v11;
 
 /** Host JVM. Feed individual motor updates on a deterministic millisecond clock. */
 public final class GamepadRumbleTest implements GamepadRumble.Sink {

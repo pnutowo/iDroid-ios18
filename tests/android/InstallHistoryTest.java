@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-package dev.idroid.ios18;
+package dev.idroid.ios18v11;
 
 // Run with the built app classes and the platform android.jar on the classpath.
 public final class InstallHistoryTest {

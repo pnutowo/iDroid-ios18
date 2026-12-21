@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package dev.idroid.ios18;
+package dev.idroid.ios18v11;
 
 public class UpdateSiteTest {
     public static void main(String[] args) {
