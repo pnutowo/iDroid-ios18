@@ -2133,7 +2133,7 @@ int main() {
          1);
   expect("cursor_pos x", g_cursor_rec.x, 100);
   expect("cursor_pos y", g_cursor_rec.y, 200);
-  expect("cursor_pos fallback panel width", static_cast<int32_t>(g_cursor_rec.pw), 1170);
+  expect("cursor_pos fallback panel width", static_cast<int32_t>(g_cursor_rec.pw), 828);
   expect("cursor_pos visible", g_cursor_rec.visible ? 1 : 0, 1);
 
   const uint32_t d_ids[5] = {2, 7, 0, 0, 0};

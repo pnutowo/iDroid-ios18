@@ -1367,7 +1367,9 @@ void load() {
   if (!BinParser(buf.data(), buf.size()).parse(&root)) fatal("IOKit registry: bad file");
   add_node(root, -1);
   // MobileGestalt reads the backing scale from IODeviceTree:/chosen (fwprep/registry.go).
-  if (identity::display_scale() != 3) {
+  // Always sync it on iPhones so both iPhone XR (stock 2x) and iPhone 14 (stock 3x) match
+  // --phone-display when switching between 2x and 3x.
+  if (identity::phone()) {
     for (auto& n : g_nodes) {
       if (n.name != "chosen") continue;
       for (auto& [key, v] : n.props.dict)

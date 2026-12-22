@@ -394,6 +394,9 @@ func TestFuseStateIsThePhonesAlone(t *testing.T) {
 	if v, ok := get(pad, "display-scale"); !ok || !bytes.Equal([]byte(v.(vData)), u32(2)) {
 		t.Errorf("iPad: display-scale = %v, want 2", v)
 	}
+	if v, ok := get(chosen("iPhone11,8"), "display-scale"); !ok || !bytes.Equal([]byte(v.(vData)), u32(2)) {
+		t.Errorf("XR: display-scale = %v, want 2", v)
+	}
 	if v, ok := get(chosen("iPhone14,7"), "display-scale"); !ok || !bytes.Equal([]byte(v.(vData)), u32(3)) {
 		t.Errorf("phone, after an iPad's registry: display-scale = %v, want 3", v)
 	}

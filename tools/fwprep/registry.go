@@ -216,7 +216,7 @@ var fills = map[string][]byte{
 var added = map[string][]kv{
 	"sep": {{"sepfw-loaded", vData(u32(1))}},
 	"chosen": {
-		// iBoot writes the panel's UI scale here (3: @3x, 390 x 844 points on this panel);
+		// iBoot writes the panel's UI scale here (XR: @2x, 414 x 896 points);
 		// MobileGestalt's main-screen-scale and with it every UIKit size come from it.
 		{"display-scale", vData(u32(2))},
 	},
@@ -384,6 +384,10 @@ func buildRegistryWithIdentity(dt *dtNode, camera bool, devID *deviceIdentity) *
 	id := &ids{0x100000100}
 	deviceFills, deviceAdded = nil, phoneAdded
 	m, _ := dt.prop("model")
+	if cstr(m) == "iPhone14,7" {
+		chosen := append([]kv{}, phoneAdded["chosen"]...)
+		deviceAdded = map[string][]kv{"chosen": append(chosen, kv{"display-scale", vData(u32(3))})}
+	}
 	watch := strings.HasPrefix(cstr(m), "Watch")
 	if watch {
 		deviceFills, deviceAdded = watchFills, watchAdded

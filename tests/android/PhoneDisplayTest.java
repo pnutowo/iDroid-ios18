@@ -34,7 +34,7 @@ public final class PhoneDisplayTest {
             throw new AssertionError("value --phone-display");
         if (!tall.effective(java.util.Arrays.asList("/bin/example", "--phone-display", "780x1688@2")).spec().equals(tall.spec()))
             throw new AssertionError("program argument");
-        if (!new PhoneDisplay(390, 3, false, 1600, 2400).standard()) throw new AssertionError("tablet fallback");
+        if (!new PhoneDisplay(414, 2, false, 1600, 2400).standard()) throw new AssertionError("tablet fallback");
         if (!new PhoneDisplay(406, 3).spec().equals("1218x2634@3")) throw new AssertionError();
         if (!new PhoneDisplay(406, 2).spec().equals("812x1756@2")) throw new AssertionError();
         if (!new PhoneDisplay(406, 3, false, 1220, 2712).spec().equals("1218x2706@3"))
@@ -51,7 +51,7 @@ public final class PhoneDisplayTest {
                 || fhd20x9Auto.autoFit() != PhoneDisplay.AutoFit.NATIVE)
             throw new AssertionError(fhd20x9Auto.spec());
         PhoneDisplay qhdAuto = new PhoneDisplay(PhoneDisplay.AUTO, 3, false, 1440, 3120);
-        if (!qhdAuto.spec().equals("1170x2538@3") || qhdAuto.autoFit() != PhoneDisplay.AutoFit.FITS)
+        if (!qhdAuto.spec().equals("1242x2694@3") || qhdAuto.autoFit() != PhoneDisplay.AutoFit.FITS)
             throw new AssertionError(qhdAuto.spec());
         PhoneDisplay hdAuto2x = new PhoneDisplay(PhoneDisplay.AUTO, 2, false, 720, 1600);
         if (!hdAuto2x.spec().equals("720x1600@2") || !hdAuto2x.nativeFit()
@@ -62,37 +62,37 @@ public final class PhoneDisplayTest {
         if (hdAuto3x.points != 320 || hdAuto3x.scale != 3 || !hdAuto3x.spec().equals("960x2136@3")
                 || hdAuto3x.nativeFit() || hdAuto3x.autoFit() != PhoneDisplay.AutoFit.MIN_WIDTH)
             throw new AssertionError(hdAuto3x.spec());
-        // Auto width + Auto quality: 3x normally (360 pt on 1080p), 2x under Battery Saver (390 pt).
+        // Auto width + Auto quality: 3x normally (360 pt on 1080p), 2x under Battery Saver (414 pt).
         PhoneDisplay autoBothNormal = new PhoneDisplay(PhoneDisplay.AUTO, PhoneDisplay.AUTO, false, 1080, 2340);
         if (autoBothNormal.quality != PhoneDisplay.AUTO || !autoBothNormal.spec().equals("1080x2340@3")
                 || autoBothNormal.autoFit() != PhoneDisplay.AutoFit.NATIVE)
             throw new AssertionError(autoBothNormal.spec());
         PhoneDisplay autoBothSaver = new PhoneDisplay(PhoneDisplay.AUTO, PhoneDisplay.AUTO, true, 1080, 2340);
-        if (autoBothSaver.quality != PhoneDisplay.AUTO || !autoBothSaver.spec().equals("780x1692@2")
+        if (autoBothSaver.quality != PhoneDisplay.AUTO || !autoBothSaver.spec().equals("828x1796@2")
                 || autoBothSaver.autoFit() != PhoneDisplay.AutoFit.FITS)
             throw new AssertionError(autoBothSaver.spec());
-        // Stock aspect-ratio fallback below 844/390 (e.g. 1080x2280): uses 390 pt neutral FALLBACK, not MIN_WIDTH.
+        // Stock aspect-ratio fallback below 896/414 (e.g. 1080x2280): uses 414 pt neutral FALLBACK, not MIN_WIDTH.
         PhoneDisplay shortAspectAuto = new PhoneDisplay(PhoneDisplay.AUTO, 3, false, 1080, 2280);
-        if (shortAspectAuto.points != 390 || !shortAspectAuto.standard()
+        if (shortAspectAuto.points != 414 || !shortAspectAuto.spec().equals("1242x2688@3")
                 || shortAspectAuto.autoFit() != PhoneDisplay.AutoFit.FALLBACK)
             throw new AssertionError(shortAspectAuto.spec() + " " + shortAspectAuto.autoFit());
-        // Tablet (1600x2400): 1170x2532 exceeds height 2400, so it is FALLBACK, not FITS.
+        // Tablet (1600x2400): 1242x2688 exceeds height 2400, so it is FALLBACK, not FITS.
         PhoneDisplay tabletAuto = new PhoneDisplay(PhoneDisplay.AUTO, 3, false, 1600, 2400);
-        if (!tabletAuto.standard() || tabletAuto.autoFit() != PhoneDisplay.AutoFit.FALLBACK)
+        if (!tabletAuto.spec().equals("1242x2688@3") || tabletAuto.autoFit() != PhoneDisplay.AutoFit.FALLBACK)
             throw new AssertionError(tabletAuto.spec() + " " + tabletAuto.autoFit());
         // Unknown panel dimensions (0x0): neutral FALLBACK.
         PhoneDisplay unknownAuto = new PhoneDisplay(PhoneDisplay.AUTO, 3, false, 0, 0);
-        if (!unknownAuto.standard() || unknownAuto.autoFit() != PhoneDisplay.AutoFit.FALLBACK)
+        if (!unknownAuto.spec().equals("1242x2688@3") || unknownAuto.autoFit() != PhoneDisplay.AutoFit.FALLBACK)
             throw new AssertionError(unknownAuto.spec() + " " + unknownAuto.autoFit());
         PhoneDisplay a56Stock = new PhoneDisplay(390, 3, false, 1080, 2340);
         if (!a56Stock.spec().equals("1170x2538@3") || a56Stock.nativeFit()) throw new AssertionError(a56Stock.spec());
         if (new PhoneDisplay(360, 3).nativeFit()) throw new AssertionError("no panel, no native fit");
         // ikernel refuses a --phone-display width it does not know, and iOS does not boot: these
         // are the widths kernel/identity.cpp accepts and tests/host/identitytest.cpp checks.
-        if (!java.util.Arrays.equals(PhoneDisplay.WIDTHS, new int[] {320, 346, 360, 390, 406, 460, 520}))
+        if (!java.util.Arrays.equals(PhoneDisplay.WIDTHS, new int[] {320, 346, 360, 390, 406, 414, 460, 520}))
             throw new AssertionError("PhoneDisplay.WIDTHS changed: change kernel/identity.cpp too");
         checkNativeRim();
-        PhoneDisplay stock = new PhoneDisplay(390, 3);
+        PhoneDisplay stock = new PhoneDisplay(414, 2);
         if (stock.effective(java.util.Collections.emptyList()) != null) throw new AssertionError();
         if (!stock.effective(java.util.Arrays.asList("--phone-display", stock.spec(),
                 "--phone-display", "780x1688@2")).mode().equals("780x1688")) throw new AssertionError();
@@ -124,7 +124,7 @@ public final class PhoneDisplayTest {
                 PhoneDisplay forced = saving ? full : fast;
                 if (!auto.effective(java.util.Arrays.asList("--phone-display", forced.spec()))
                         .spec().equals(forced.spec())) throw new AssertionError("override");
-                if ((auto.effective(java.util.Collections.emptyList()) == null) != (w == 390 && !saving))
+                if ((auto.effective(java.util.Collections.emptyList()) == null) != (w == 414 && saving))
                     throw new AssertionError("standard");
             }
             for (PhoneDisplay p : new PhoneDisplay[]{fast, full})

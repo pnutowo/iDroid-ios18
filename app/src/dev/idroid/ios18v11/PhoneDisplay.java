@@ -25,7 +25,7 @@ final class PhoneDisplay {
         this.shortSide = shortSide;
         this.longSide = longSide;
         this.quality = quality == AUTO || quality == 3 ? quality : 2;
-        scale = this.quality == AUTO ? (saving ? 2 : 2) : this.quality;
+        scale = this.quality == AUTO ? (saving ? 2 : 3) : this.quality;
         if (requested == AUTO) {
             requestedWidth = AUTO;
             points = autoPoints(shortSide, longSide, scale);
@@ -40,7 +40,7 @@ final class PhoneDisplay {
         // Extend the iPhone layout on tall phones, up to 21:9. Keep the stock
         // layout on tablets, foldable inner displays and unusually long screens.
         float ratio = shortSide > 0 ? (float) longSide / shortSide : 0;
-        if (ratio < 844f / 390 || ratio > 21f / 9) ratio = 844f / 390;
+        if (ratio < 896f / 414 || ratio > 21f / 9) ratio = 896f / 414;
         height = 2 * Math.round(points * ratio / 2) * scale;
     }
 
@@ -48,18 +48,18 @@ final class PhoneDisplay {
     enum AutoFit { NATIVE, FITS, MIN_WIDTH, FALLBACK }
 
     /**
-     * Picks the largest stock-or-smaller width (<= 390 pt) whose rendered pixels fit within the
+     * Picks the largest stock-or-smaller width (<= 414 pt) whose rendered pixels fit within the
      * host panel's short side so iOS does not supersample above the physical screen (e.g. 360 pt
      * -> 1080x2340@3 on 1080p phones instead of 1170x2538@3). When no supported width fits at the
      * selected scale (e.g. 720p at 3x), falls back to the smallest supported width (320 pt) while
      * preserving the caller's quality choice; {@link #autoFit()} identifies that fallback.
-     * Falls back to 390 pt when panel dimensions are unknown or non-phone aspect (tablets / foldables).
+     * Falls back to 414 pt when panel dimensions are unknown or non-phone aspect (tablets / foldables).
      */
     static int autoPoints(int shortSide, int longSide, int scale) {
-        if (!phoneAspect(shortSide, longSide) || scale <= 0) return 390;
+        if (!phoneAspect(shortSide, longSide) || scale <= 0) return 414;
         int best = WIDTHS[0];
         for (int w : WIDTHS) {
-            if (w <= 390 && w * scale <= shortSide) best = w;
+            if (w <= 414 && w * scale <= shortSide) best = w;
         }
         return best;
     }
@@ -67,7 +67,7 @@ final class PhoneDisplay {
     private static boolean phoneAspect(int shortSide, int longSide) {
         if (shortSide <= 0 || longSide <= 0) return false;
         float ratio = (float) longSide / shortSide;
-        return ratio >= 844f / 390 && ratio <= 21f / 9;
+        return ratio >= 896f / 414 && ratio <= 21f / 9;
     }
 
     String spec() { return mode() + "@" + scale; }
@@ -132,7 +132,7 @@ final class PhoneDisplay {
     /**
      * Classifies how an Auto width relates to the host panel: exact 1:1 native fit, fitting inside
      * both physical dimensions, falling back to the smallest supported width (320 pt) because no
-     * supported width fits a phone panel at the chosen scale, or falling back to stock 390 pt for
+     * supported width fits a phone panel at the chosen scale, or falling back to stock 414 pt for
      * unknown or non-phone aspect panels.
      */
     AutoFit autoFit() {

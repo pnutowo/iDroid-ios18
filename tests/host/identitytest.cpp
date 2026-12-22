@@ -39,14 +39,14 @@ using namespace idroid;
 
 static int failures;
 
-// PhoneDisplay.WIDTHS, in app/src/dev/idroid/panel/PhoneDisplay.java.
-static const int kWidths[] = {320, 346, 360, 390, 406, 460, 520};
+// PhoneDisplay.WIDTHS, in app/src/dev/idroid/ios18v11/PhoneDisplay.java.
+static const int kWidths[] = {320, 346, 360, 390, 406, 414, 460, 520};
 
 // The mode PhoneDisplay makes for these points and scale on a panel of shortSide x longSide
 // (0 x 0: no panel known), as its constructor works it out.
 static std::string phone_display(int points, int scale, int shortSide, int longSide) {
   float ratio = shortSide > 0 ? static_cast<float>(longSide) / shortSide : 0;
-  if (ratio < 844.0f / 390 || ratio > 21.0f / 9) ratio = 844.0f / 390;
+  if (ratio < 896.0f / 414 || ratio > 21.0f / 9) ratio = 896.0f / 414;
   int height = 2 * static_cast<int>(std::lround(points * ratio / 2)) * scale;
   char spec[32];
   snprintf(spec, sizeof spec, "%dx%d@%d", points * scale, height, scale);

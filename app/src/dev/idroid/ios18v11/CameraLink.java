@@ -82,7 +82,7 @@ final class CameraLink implements Closeable {
     private Client activeClient;
     /** Camera handler only. Counts the opens and releases: a callback of an earlier one is stale. */
     private int generation;
-    /** Timed retries, and hardware errors, since the last frame or resume. */
+    /** Timed retries, and hardware errors, since the last frame and resume, respectively. */
     private volatile int retries, errors;
     private static final int LIMIT = 5;
     private final Runnable retry = this::recover;
@@ -159,6 +159,7 @@ final class CameraLink implements Closeable {
             synchronized (this) {
                 if (closed) return;
                 previous = current;
+                retries = errors = 0;
                 current = client;
             }
             if (previous != null) {
@@ -325,9 +326,18 @@ final class CameraLink implements Closeable {
         if (caps != null) {
             for (int cap : caps)
                 if (cap == CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_BURST_CAPTURE)
-                    return selectSize(sizes, 4096, 3072);
+                    return compatibleStill(previewSize(context, sizes), selectSize(sizes, 4096, 3072));
         }
         return previewSize(context, sizes);
+    }
+
+    // Some HALs accept 4:3 preview + 16:9 burst YUV, then lose the camera provider.
+    // Advertise the single stream up front so the guest uses matching buffer sizes.
+    static Size compatibleStill(Size preview, Size still) {
+        if (preview == null) return still;
+        if (still == null || (long) preview.getWidth() * still.getHeight()
+                != (long) preview.getHeight() * still.getWidth()) return preview;
+        return still;
     }
 
     static Size selectSmallestSize(Size[] sizes, int maxLongSide, int maxShortSide) {
@@ -633,7 +643,7 @@ final class CameraLink implements Closeable {
 
             private void send(ImageReader source, Image next) {
                 try (Image image = next) {
-                    retries = errors = 0;
+                    retries = 0;
                     header.putLong(1, image.getTimestamp());
                     Image.Plane[] planes = image.getPlanes();
                     Image.Plane y = planes[0], u = planes[1], v = planes[2];

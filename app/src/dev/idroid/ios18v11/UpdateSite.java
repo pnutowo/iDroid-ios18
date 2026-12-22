@@ -12,7 +12,7 @@ import java.net.URISyntaxException;
  */
 final class UpdateSite {
     static final String REPO = "pnutowo/iDroid-ios18";
-    static final String BETA_TAG = "beta";  // the pre-release apk.yml keeps at the latest beta build
+    static final String BETA_TAG = "ios18-latest";  // the pre-release apk.yml keeps at the latest beta build
     private static final String SITE = "https://github.com/" + REPO;
 
     private UpdateSite() { }
@@ -34,15 +34,16 @@ final class UpdateSite {
     /**
      * The APK of the release of a tag, by the name the workflow gives it
      * (.github/workflows/apk.yml: "iDroid-" and the tag, its slashes as dashes), which makes
-     * a pre-release build's "iDroid-beta.apk".
+     * a pre-release build's "iDroid-ios18.apk".
      */
     static String asset(String tag) {
-        return SITE + "/releases/download/" + tag + "/iDroid-" + tag.replace('/', '-') + ".apk";
+        String suffix = BETA_TAG.equals(tag) ? "ios18" : tag.replace('/', '-');
+        return SITE + "/releases/download/" + tag + "/iDroid-" + suffix + ".apk";
     }
 
     /**
      * The tag in the address of one of this project's release pages, as a redirect gives it
-     * ("https://github.com/tiann/iDroid/releases/tag/v0.9", or the same from its slash): "v0.9".
+     * ("https://github.com/pnutowo/iDroid-ios18/releases/tag/v0.9", or the same from its slash): "v0.9".
      * Null where the address is not one.
      */
     static String tagOf(String location) {
@@ -87,6 +88,11 @@ final class UpdateSite {
     static String versionOfTitle(String title) {
         if (title == null) return "";
         String t = title.trim();
+        String prefix = "iDroid iOS 18 (";
+        if (t.startsWith(prefix)) {
+            int end = t.indexOf(" · ", prefix.length());
+            return end > prefix.length() && t.endsWith(")") ? t.substring(prefix.length(), end) : "";
+        }
         String last = t.substring(t.lastIndexOf(' ') + 1);
         return last.startsWith("v") || last.startsWith("V") ? last.substring(1) : last;
     }

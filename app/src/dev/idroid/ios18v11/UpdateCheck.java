@@ -32,8 +32,8 @@ import java.util.Locale;
  * check (SettingsActivity) offers it always. The download is the release's APK, in the
  * browser: Android installs it over this one (same signing key).
  *
- * With beta builds on (the settings' switch), the pre-release "beta" is asked as well: the
- * latest main, built at every change to it (.github/workflows/apk.yml), its version in
+ * With beta builds on (the settings' switch), the pre-release "ios18-latest" is asked as well: the
+ * latest ios18, built at every change to it (.github/workflows/apk.yml), its version in
  * the release's name. A beta build and a release are then put in the order they were built
  * (compareBuild), and the newer of the two is offered.
  *
@@ -405,7 +405,9 @@ final class UpdateCheck {
 
     static String currentVersion(Context c) {
         try {
-            String v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+            android.content.pm.PackageInfo info = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            String v = info.versionName;
+            if (v != null && v.endsWith("-ios18")) return v + "-" + info.versionCode;
             return v != null ? v : "0";
         } catch (PackageManager.NameNotFoundException e) {
             return "0";
@@ -451,7 +453,7 @@ final class UpdateCheck {
                 }
             }
             String name = j.optString("name", tag);
-            String version = beta ? lastWord(name) : tag;
+            String version = beta ? UpdateSite.versionOfTitle(name) : tag;
             if (version.startsWith("v") || version.startsWith("V")) version = version.substring(1);
             if (beta && (version.isEmpty() || !Character.isDigit(version.charAt(0))))
                 throw new java.io.IOException("beta without a version: " + name);
@@ -459,11 +461,6 @@ final class UpdateCheck {
         } finally {
             h.disconnect();
         }
-    }
-
-    private static String lastWord(String s) {
-        String t = s.trim();
-        return t.substring(t.lastIndexOf(' ') + 1);
     }
 
     private static String read(InputStream in) throws java.io.IOException {
@@ -544,6 +541,7 @@ final class UpdateCheck {
 
     private static long commitsAfter(String version) {
         String[] parts = version.split("-");
-        return parts.length > 1 && parts[1].matches("[0-9]{1,18}") ? Long.parseLong(parts[1]) : 0;
+        int index = parts.length > 1 && parts[1].equals("ios18") ? 2 : 1;
+        return parts.length > index && parts[index].matches("[0-9]{1,18}") ? Long.parseLong(parts[index]) : 0;
     }
 }

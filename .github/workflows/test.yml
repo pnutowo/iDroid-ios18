@@ -177,48 +177,48 @@ jobs:
         run: |
           mkdir -p build/host/java-classes
           javac --release 8 -encoding UTF-8 -Xlint:all -Xlint:-options -d build/host/java-classes \
-            app/src/dev/idroid/panel/PhoneDisplay.java tests/android/PhoneDisplayTest.java \
-            app/src/dev/idroid/panel/SileoBootstrap.java app/src/dev/idroid/panel/SileoDownload.java \
+            app/src/dev/idroid/ios18v11/PhoneDisplay.java tests/android/PhoneDisplayTest.java \
+            app/src/dev/idroid/ios18v11/SileoBootstrap.java app/src/dev/idroid/ios18v11/SileoDownload.java \
             tests/host/SileoBootstrapTest.java \
-            app/src/dev/idroid/panel/PosterCache.java tests/android/PosterCacheTest.java \
-            app/src/dev/idroid/panel/MacDesktop.java tests/android/MacDesktopTest.java \
-            app/src/dev/idroid/panel/ScrollPacing.java tests/android/ScrollPacingTest.java \
-            app/src/dev/idroid/panel/MacKeyMap.java tests/android/MacKeyMapTest.java \
+            app/src/dev/idroid/ios18v11/PosterCache.java tests/android/PosterCacheTest.java \
+            app/src/dev/idroid/ios18v11/MacDesktop.java tests/android/MacDesktopTest.java \
+            app/src/dev/idroid/ios18v11/ScrollPacing.java tests/android/ScrollPacingTest.java \
+            app/src/dev/idroid/ios18v11/MacKeyMap.java tests/android/MacKeyMapTest.java \
             tests/host/MacKeyMapCharTest.java \
-            app/src/dev/idroid/panel/ExternalTrackpad.java tests/android/ExternalTrackpadTest.java \
-            app/src/dev/idroid/panel/AvcProtocol.java tests/android/AvcProtocolTest.java \
-            app/src/dev/idroid/panel/BluetoothDiscovery.java tests/android/BluetoothDiscoveryTest.java \
-            app/src/dev/idroid/panel/BluetoothAttributes.java tests/android/BluetoothAttributesTest.java \
-            app/src/dev/idroid/panel/BluetoothSbc.java app/src/dev/idroid/panel/BluetoothSink.java \
+            app/src/dev/idroid/ios18v11/ExternalTrackpad.java tests/android/ExternalTrackpadTest.java \
+            app/src/dev/idroid/ios18v11/AvcProtocol.java tests/android/AvcProtocolTest.java \
+            app/src/dev/idroid/ios18v11/BluetoothDiscovery.java tests/android/BluetoothDiscoveryTest.java \
+            app/src/dev/idroid/ios18v11/BluetoothAttributes.java tests/android/BluetoothAttributesTest.java \
+            app/src/dev/idroid/ios18v11/BluetoothSbc.java app/src/dev/idroid/ios18v11/BluetoothSink.java \
             tests/android/BluetoothSinkTest.java \
-            app/src/dev/idroid/panel/TorchLinkState.java tests/host/TorchLinkTest.java \
-            app/src/dev/idroid/panel/FirmwareChunkLog.java tests/host/FirmwareChunkLogTest.java \
-            app/src/dev/idroid/panel/FirmwareConnections.java tests/host/FirmwareConnectionsTest.java \
-            app/src/dev/idroid/panel/IpaPayload.java app/src/dev/idroid/panel/IpaSpace.java \
+            app/src/dev/idroid/ios18v11/TorchLinkState.java tests/host/TorchLinkTest.java \
+            app/src/dev/idroid/ios18v11/FirmwareChunkLog.java tests/host/FirmwareChunkLogTest.java \
+            app/src/dev/idroid/ios18v11/FirmwareConnections.java tests/host/FirmwareConnectionsTest.java \
+            app/src/dev/idroid/ios18v11/IpaPayload.java app/src/dev/idroid/ios18v11/IpaSpace.java \
             tests/host/IpaSpaceTest.java tests/host/IpaPayloadTest.java \
-            app/src/dev/idroid/panel/InstallJobs.java tests/host/InstallJobsTest.java \
-            app/src/dev/idroid/panel/MotionAxes.java tests/host/MotionAxesTest.java \
-            app/src/dev/idroid/panel/BundleAssets.java tests/host/BundleAssetsTest.java \
-            app/src/dev/idroid/panel/FirmwareRange.java tests/host/FirmwareRangeTest.java \
-            app/src/dev/idroid/panel/PanelOutbox.java tests/host/PanelOutboxTest.java \
-            app/src/dev/idroid/panel/PanelOutput.java tests/host/PanelOutputTest.java \
-            app/src/dev/idroid/panel/VolumeKeys.java tests/android/VolumeKeysTest.java \
-            app/src/dev/idroid/panel/OrientationLockSyncState.java tests/host/OrientationLockSyncTest.java \
-            app/src/dev/idroid/panel/IosFileTree.java tests/host/IosFileTreeTest.java \
-            app/src/dev/idroid/panel/SendToAndroidState.java tests/host/SendToAndroidStateTest.java \
-            app/src/dev/idroid/panel/FirmwareStaging.java tests/host/FirmwareStagingTest.java \
-            app/src/dev/idroid/panel/AppCrashes.java tests/android/AppCrashesTest.java \
-            app/src/dev/idroid/panel/GpuCacheKey.java tests/android/GpuCacheKeyTest.java \
-            app/src/dev/idroid/panel/BootWait.java tests/android/BootWaitTest.java \
-            app/src/dev/idroid/panel/BootStats.java tests/android/BootStatsTest.java \
-            app/src/dev/idroid/panel/CameraSelection.java tests/android/CameraSelectionTest.java \
-            app/src/dev/idroid/panel/CameraYuv.java tests/android/CameraYuvTest.java \
-            app/src/dev/idroid/panel/ExitSummary.java tests/android/ExitSummaryTest.java \
-            app/src/dev/idroid/panel/HapticDetector.java tests/android/HapticDetectorTest.java \
-            app/src/dev/idroid/panel/NetworkReport.java tests/android/NetworkReportTest.java \
-            app/src/dev/idroid/panel/UpdateSite.java app/src/dev/idroid/panel/UpdateFeed.java \
+            app/src/dev/idroid/ios18v11/InstallJobs.java tests/host/InstallJobsTest.java \
+            app/src/dev/idroid/ios18v11/MotionAxes.java tests/host/MotionAxesTest.java \
+            app/src/dev/idroid/ios18v11/BundleAssets.java tests/host/BundleAssetsTest.java \
+            app/src/dev/idroid/ios18v11/FirmwareRange.java tests/host/FirmwareRangeTest.java \
+            app/src/dev/idroid/ios18v11/PanelOutbox.java tests/host/PanelOutboxTest.java \
+            app/src/dev/idroid/ios18v11/PanelOutput.java tests/host/PanelOutputTest.java \
+            app/src/dev/idroid/ios18v11/VolumeKeys.java tests/android/VolumeKeysTest.java \
+            app/src/dev/idroid/ios18v11/OrientationLockSyncState.java tests/host/OrientationLockSyncTest.java \
+            app/src/dev/idroid/ios18v11/IosFileTree.java tests/host/IosFileTreeTest.java \
+            app/src/dev/idroid/ios18v11/SendToAndroidState.java tests/host/SendToAndroidStateTest.java \
+            app/src/dev/idroid/ios18v11/FirmwareStaging.java tests/host/FirmwareStagingTest.java \
+            app/src/dev/idroid/ios18v11/AppCrashes.java tests/android/AppCrashesTest.java \
+            app/src/dev/idroid/ios18v11/GpuCacheKey.java tests/android/GpuCacheKeyTest.java \
+            app/src/dev/idroid/ios18v11/BootWait.java tests/android/BootWaitTest.java \
+            app/src/dev/idroid/ios18v11/BootStats.java tests/android/BootStatsTest.java \
+            app/src/dev/idroid/ios18v11/CameraSelection.java tests/android/CameraSelectionTest.java \
+            app/src/dev/idroid/ios18v11/CameraYuv.java tests/android/CameraYuvTest.java \
+            app/src/dev/idroid/ios18v11/ExitSummary.java tests/android/ExitSummaryTest.java \
+            app/src/dev/idroid/ios18v11/HapticDetector.java tests/android/HapticDetectorTest.java \
+            app/src/dev/idroid/ios18v11/NetworkReport.java tests/android/NetworkReportTest.java \
+            app/src/dev/idroid/ios18v11/UpdateSite.java app/src/dev/idroid/ios18v11/UpdateFeed.java \
             tests/android/UpdateSiteTest.java tests/android/UpdateFeedTest.java \
-            app/src/dev/idroid/panel/NetworkSummary.java tests/host/NetworkSummaryTest.java
+            app/src/dev/idroid/ios18v11/NetworkSummary.java tests/host/NetworkSummaryTest.java
           for cls in SileoBootstrapTest PhoneDisplayTest PosterCacheTest MacDesktopTest ScrollPacingTest MacKeyMapTest \
                      ExternalTrackpadTest AvcProtocolTest BluetoothDiscoveryTest BluetoothAttributesTest \
                      BluetoothSinkTest TorchLinkTest FirmwareChunkLogTest \
@@ -229,7 +229,7 @@ jobs:
                      CameraSelectionTest \
                      BootStatsTest GpuCacheKeyTest BootWaitTest CameraYuvTest ExitSummaryTest HapticDetectorTest NetworkReportTest \
                      UpdateSiteTest UpdateFeedTest NetworkSummaryTest MacKeyMapCharTest; do
-            java -cp build/host/java-classes "dev.idroid.panel.$cls"
+            java -cp build/host/java-classes "dev.idroid.ios18v11.$cls"
           done
           ANDROID_JAR="$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)"
           mkdir -p build/host/hidden-classes
@@ -238,11 +238,11 @@ jobs:
           PRIV_CP="$ANDROID_JAR:build/host/hidden-classes:build/host/java-classes"
           for rj in app/libs/runtime/*.jar; do PRIV_CP="$PRIV_CP:$rj"; done
           javac --release 8 -encoding UTF-8 -Xlint:-options -cp "$PRIV_CP" -d build/host/java-classes \
-            app/src/dev/idroid/panel/PrivilegeBinderProvider.java \
-            app/src/dev/idroid/panel/PrivilegeRootServer.java \
-            app/src/dev/idroid/panel/HostPrivilege.java \
+            app/src/dev/idroid/ios18v11/PrivilegeBinderProvider.java \
+            app/src/dev/idroid/ios18v11/PrivilegeRootServer.java \
+            app/src/dev/idroid/ios18v11/HostPrivilege.java \
             tests/android/HostPrivilegeTest.java
-          java -cp "$PRIV_CP" dev.idroid.panel.HostPrivilegeTest
+          java -cp "$PRIV_CP" dev.idroid.ios18v11.HostPrivilegeTest
 
   build-ikernel:
     needs: plan
