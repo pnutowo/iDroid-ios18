@@ -290,6 +290,8 @@
     <string name="settings_refresh">Tần số quét</string>
     <string name="settings_refresh_auto">Tự động</string>
     <string name="settings_refresh_auto_detail">Tự động: vẽ nhanh nhất theo tần số quét của màn hình</string>
+    <string name="settings_refresh_120">120 Hz</string>
+    <string name="settings_refresh_120_detail">120 Hz: tương đương ProMotion, tránh tải thừa trên 120 Hz</string>
     <string name="settings_refresh_60">60 Hz</string>
     <string name="settings_refresh_60_detail">60 Hz: chuyển động ổn định và tiết kiệm pin hơn</string>
     <string name="settings_refresh_30">30 Hz (thiết bị yếu)</string>

@@ -3336,7 +3336,7 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
       if (prot & PROT_WRITE) vm::note_ro_cache_write(addr, len);
       memobj::on_protect(addr, len, prot);
       Sys r = host(mprotect(reinterpret_cast<void*>(addr), len, prot));
-      memobj::bump_maps_gen();
+      memobj::bump_maps_gen(addr, addr + len);
       return r;
     }
     case B_mincore: {

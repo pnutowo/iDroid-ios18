@@ -270,7 +270,7 @@ void remove_overlap_locked(uint64_t lo, uint64_t hi) {
       m.hi = lo;
       if (!insert_slot_locked(right) && right.cow_ro && (right.orig_prot & PROT_WRITE)) {
         mprotect(reinterpret_cast<void*>(right.lo), right.hi - right.lo, right.orig_prot);
-        bump_maps_gen();
+        bump_maps_gen(right.lo, right.hi);
       }
     }
   }
@@ -1243,7 +1243,7 @@ bool begin_cow_guard(uint64_t addr, uint64_t len, int orig_prot) {
       return false;
     }
   }
-  bump_maps_gen();
+  bump_maps_gen(addr, addr + len);
   return true;
 }
 
@@ -1264,13 +1264,13 @@ bool commit_cow_guard(uint64_t addr, uint64_t len, int idx, int fd, int orig_pro
   if (r == MAP_FAILED) {
     erase_slot_locked(slot);
     if (orig_prot & PROT_WRITE) mprotect(reinterpret_cast<void*>(addr), len, orig_prot);
-    bump_maps_gen();
+    bump_maps_gen(addr, addr + len);
     return false;
   }
   g_local[slot].entry_id = idx;
   g_local[slot].file_off = 0;
   g_local[slot].immutable = true;
-  bump_maps_gen();
+  bump_maps_gen(addr, addr + len);
   return true;
 }
 
@@ -1281,7 +1281,7 @@ void abort_cow_guard(uint64_t addr, uint64_t len) {
       int orig = g_local[i].orig_prot;
       erase_slot_locked(i);
       if (orig & PROT_WRITE) mprotect(reinterpret_cast<void*>(addr), len, orig);
-      bump_maps_gen();
+      bump_maps_gen(addr, addr + len);
       return;
     }
   }
@@ -1776,7 +1776,7 @@ bool on_write_fault(uint64_t addr) {
       if (mprotect(reinterpret_cast<void*>(lo), hi - lo, prot) != 0) return false;
       record_completed_mapping(lo, hi, PROT_WRITE);
       erase_slot_locked(i);
-      bump_maps_gen();
+      bump_maps_gen(lo, hi);
       return true;
     }
   }
@@ -1798,6 +1798,7 @@ bool prepare_write(uint64_t addr, uint64_t len) {
   uint64_t hi = addr + len;
   if (hi < addr) return false;
   bool changed = false;
+  uint64_t dirty_lo = UINT64_MAX, dirty_hi = 0;
   LocalGuard lg;
   for (int i = g_local_used - 1; i >= 0; --i) {
     LocalMap& m = g_local[i];
@@ -1807,10 +1808,12 @@ bool prepare_write(uint64_t addr, uint64_t len) {
       if (mprotect(reinterpret_cast<void*>(mlo), mhi - mlo, prot) != 0) continue;
       record_completed_mapping(mlo, mhi, PROT_WRITE);
       erase_slot_locked(i);
+      if (mlo < dirty_lo) dirty_lo = mlo;
+      if (mhi > dirty_hi) dirty_hi = mhi;
       changed = true;
     }
   }
-  if (changed) bump_maps_gen();
+  if (changed) bump_maps_gen(dirty_lo, dirty_hi);
   return changed;
 }
 
@@ -1896,7 +1899,7 @@ void on_unmap(uint64_t addr, uint64_t len) {
 
 void on_protect(uint64_t addr, uint64_t len, int new_prot) {
   if (!len) return;
-  bump_maps_gen();
+  bump_maps_gen(addr, addr + len);
   g_regions.forget(addr, addr + len);  // (the host may yet refuse it: its map answers from now on)
   // write_code restores RX. Stop rewriting as soon as a mapping requests
   // any other protection, even if there are no CoW mappings to update.
@@ -2076,7 +2079,7 @@ int vm_copy(uint64_t src, uint64_t size, uint64_t dst) {
       }
       close(fd);
       if (mapped_ok) {
-        bump_maps_gen();
+        bump_maps_gen(dst, dst + size);
         ILOG(kVm, "vm_copy zero-copy %#llx+%#llx -> %#llx (entry %d)",
              (unsigned long long)src, (unsigned long long)size, (unsigned long long)dst, sm.entry_id);
         return 0;
@@ -2126,7 +2129,7 @@ int vm_copy(uint64_t src, uint64_t size, uint64_t dst) {
             discard_new_entry(idx);
           }
           if (dst_ok) {
-            bump_maps_gen();
+            bump_maps_gen(dst, dst + size);
             ILOG(kVm, "vm_copy snapshot %#llx+%#llx -> %#llx (new entry %d)",
                  (unsigned long long)src, (unsigned long long)size, (unsigned long long)dst, idx);
             return 0;
@@ -2395,7 +2398,7 @@ int make_entry(uint64_t* size, uint64_t offset, uint32_t permission, uint32_t pa
             insert_slot_locked({s.lo, s.hi, idx, s.lo - addr, s.prot, false, true, false});
           }
         }
-        bump_maps_gen();
+        bump_maps_gen(addr, addr + len);
       }
       if (map_error) {
         close(fd);
@@ -2781,7 +2784,7 @@ int remap(uint64_t* addr_io, uint64_t size, uint64_t mask, uint32_t flags, uint6
   }
   if (dst_prot & PROT_EXEC)
     __builtin___clear_cache(reinterpret_cast<char*>(addr), reinterpret_cast<char*>(addr + len));
-  if (!shared) bump_maps_gen();
+  if (!shared) bump_maps_gen(addr, addr + len);
   *addr_io = addr + off_in_page;
   *cur = dst_prot;
   *max = prot_inout ? req_max : 7;

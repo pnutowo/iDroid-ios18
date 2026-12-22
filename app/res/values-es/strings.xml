@@ -287,6 +287,8 @@
     <string name="settings_refresh">Frecuencia de actualización</string>
     <string name="settings_refresh_auto">Automática</string>
     <string name="settings_refresh_auto_detail">Automática: dibuja a la misma frecuencia que esta pantalla</string>
+    <string name="settings_refresh_120">120 Hz</string>
+    <string name="settings_refresh_120_detail">120 Hz: coincide con ProMotion y evita carga innecesaria por encima de 120 Hz</string>
     <string name="settings_refresh_60">60 Hz</string>
     <string name="settings_refresh_60_detail">60 Hz: movimiento más estable y menos consumo de batería</string>
     <string name="settings_refresh_30">30 Hz (dispositivos de gama baja)</string>

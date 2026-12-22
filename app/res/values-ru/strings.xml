@@ -270,6 +270,8 @@
     <string name="settings_refresh">Частота обновления</string>
     <string name="settings_refresh_auto">Авто</string>
     <string name="settings_refresh_auto_detail">Авто: рисовать с максимальной частотой экрана</string>
+    <string name="settings_refresh_120">120 Гц</string>
+    <string name="settings_refresh_120_detail">120 Гц: как в ProMotion, без лишней нагрузки выше 120 Гц</string>
     <string name="settings_refresh_60">60 Гц</string>
     <string name="settings_refresh_60_detail">60 Гц: стабильнее и меньше расход батареи</string>
     <string name="settings_refresh_30">30 Гц (для слабых устройств)</string>

@@ -287,6 +287,8 @@
     <string name="settings_refresh">Yenileme hızı</string>
     <string name="settings_refresh_auto">Otomatik</string>
     <string name="settings_refresh_auto_detail">Otomatik: bu ekranın yenileme hızı kadar hızlı çizer</string>
+    <string name="settings_refresh_120">120 Hz</string>
+    <string name="settings_refresh_120_detail">120 Hz: ProMotion ile aynı, 120 Hz üstü gereksiz yükü önler</string>
     <string name="settings_refresh_60">60 Hz</string>
     <string name="settings_refresh_60_detail">60 Hz: daha kararlı hareket ve daha az pil kullanımı</string>
     <string name="settings_refresh_30">30 Hz (düşük seviye aygıtlar)</string>

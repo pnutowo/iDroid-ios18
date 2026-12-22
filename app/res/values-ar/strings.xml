@@ -288,6 +288,8 @@
     <string name="settings_refresh">معدل التحديث</string>
     <string name="settings_refresh_auto">تلقائي</string>
     <string name="settings_refresh_auto_detail">تلقائي: يرسم بأسرع ما تتحدّث به هذه الشاشة</string>
+    <string name="settings_refresh_120">120 هرتز</string>
+    <string name="settings_refresh_120_detail">120 هرتز: يطابق ProMotion ويتجنب الحمل الإضافي فوق 120 هرتز</string>
     <string name="settings_refresh_60">60 هرتز</string>
     <string name="settings_refresh_60_detail">60 هرتز: حركة أكثر ثباتًا واستهلاك أقل للبطارية</string>
     <string name="settings_refresh_30">30 هرتز (للأجهزة الضعيفة)</string>

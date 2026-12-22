@@ -268,6 +268,8 @@
     <string name="settings_refresh">화면 주사율</string>
     <string name="settings_refresh_auto">자동</string>
     <string name="settings_refresh_auto_detail">자동: 이 화면의 주사율에 맞춰 최대한 빠르게 그립니다</string>
+    <string name="settings_refresh_120">120Hz</string>
+    <string name="settings_refresh_120_detail">120Hz: ProMotion과 동일하며 120Hz 이상의 불필요한 부하를 피합니다</string>
     <string name="settings_refresh_60">60Hz</string>
     <string name="settings_refresh_60_detail">60Hz: 움직임이 더 일정하고 배터리를 덜 사용합니다</string>
     <string name="settings_refresh_30">30Hz(저사양 기기)</string>

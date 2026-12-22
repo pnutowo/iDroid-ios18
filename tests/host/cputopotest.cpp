@@ -173,8 +173,8 @@ int main() {
   // 9. qos_max_parallelism (BSDTHREAD_CTL_QOS_MAX_PARALLELISM)
   {
     const cpu_topo::Policy p26[] = {
-        make_policy(3628800, "0-5"),
-        make_policy(4608000, "6-7"),
+        make_policy(1800000, "0-5"),
+        make_policy(2800000, "6-7"),
     };
     const cpu_topo::Info het = cpu_topo::classify(8, p26, 2);
     check(cpu_topo::qos_max_parallelism(het, 0, 0x3) == 2,
@@ -242,16 +242,26 @@ int main() {
               has_exact_cpus(r431_off.all_mask, {0, 1, 2, 3, 4, 5, 6, 7}),
           "3-cluster with offline prime CPU 7 preserves 4 P / 4 E and full masks");
 
-    // 2P + 6E layout (Snapdragon 8 Elite / Oryon) with one P-core offline
+    // Real 2P + 6E layout with one P-core offline preserves 2 P / 6 E.
     const cpu_topo::Policy p26_off[] = {
-        make_policy(3532800, "0-5"),
-        make_policy(4320000, "6"),
+        make_policy(1800000, "0-5"),
+        make_policy(2800000, "6"),
     };
     const cpu_topo::Info r26_off = cpu_topo::classify(8, p26_off, 2, &online_0_6);
     check(r26_off.total == 8 && r26_off.heterogeneous && r26_off.p_cpus == 2 &&
               r26_off.e_cpus == 6 && has_exact_cpus(r26_off.e_mask, {0, 1, 2, 3, 4, 5}) &&
               has_exact_cpus(r26_off.p_mask, {6, 7}),
           "2+6 with offline CPU 7 preserves 2 P / 6 E");
+
+    // All-big-core Oryon (SM8750: 6x3.53 GHz + 2x4.32 GHz) stays homogeneous even with CPU 7 offline.
+    const cpu_topo::Policy p_oryon_off[] = {
+        make_policy(3532800, "0-5"),
+        make_policy(4320000, "6"),
+    };
+    const cpu_topo::Info r_oryon_off = cpu_topo::classify(8, p_oryon_off, 2, &online_0_6);
+    check(r_oryon_off.total == 8 && !r_oryon_off.heterogeneous && r_oryon_off.p_cpus == 8 &&
+              r_oryon_off.e_cpus == 0,
+          "SM8750 all-big-core with offline CPU 7 -> homogeneous 8 P / 0 E");
 
     // 1+3+2+2 layout (Snapdragon 8 Gen 3 / SM8650: 2 E + 2 M + 3 B + 1 Prime)
     const cpu_topo::Policy p1322[] = {
@@ -438,6 +448,17 @@ int main() {
     cpu_topo::fill_cpu_to_cluster(het, small_buf, 5);
     check(small_buf[0] == 0 && small_buf[3] == 0 && small_buf[4] == 1 && small_buf[5] == 0xAA,
           "fill_cpu_to_cluster respects buffer length");
+
+    // All-big-core Oryon layout (SM8850: 6x3.63 GHz + 2x4.61 GHz) reports 1 perflevel (8 P, 0 E).
+    const cpu_topo::Policy sm8850[] = {
+        make_policy(3628800, "0-5"),
+        make_policy(4608000, "6-7"),
+    };
+    const cpu_topo::Info elite = cpu_topo::classify(8, sm8850, 2);
+    check(!elite.heterogeneous && elite.p_cpus == 8 && elite.e_cpus == 0 &&
+              cpu_topo::cluster_count(elite) == 1 &&
+              cpu_topo::qos_max_parallelism(elite, 0, 0x2) == 8,
+          "SM8850 all-big-core 6+2 -> homogeneous 8 P / 0 E");
   }
 
   printf("cputopotest: %s\n", failures == 0 ? "PASS" : "FAIL");

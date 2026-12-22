@@ -155,9 +155,14 @@ inline GpuPlan gpu_plan(const std::vector<GpuPolicy>& policies, const std::vecto
   }
   plan.min_khz = hw_min_khz;
   plan.max_khz = hw_max_khz;
-  // Two speeds within a tenth of each other: a symmetric CPU, whose threads all run as fast
-  // anywhere. (A tenth is the widest spread a cluster's own cores have, the turbo bins of one
-  // design.)
+  // Two speeds within a tenth of each other, or an all-big-core flagship (e.g. SM8750/SM8850
+  // Oryon where even the slowest cluster is >= 3.0 GHz): all cores are performance cores.
+  if (hw_min_khz >= 3000000) {
+    snprintf(line, sizeof line, "none (all-big-core CPU: %zu CPUs at %ld to %ld MHz)",
+             total, hw_min_khz / 1000, hw_max_khz / 1000);
+    plan.why = line;
+    return plan;
+  }
   if (hw_max_khz <= hw_min_khz + hw_min_khz / 10) {
     snprintf(line, sizeof line, "none (a symmetric CPU: %zu CPUs at %ld kHz)", total, hw_min_khz);
     plan.why = line;

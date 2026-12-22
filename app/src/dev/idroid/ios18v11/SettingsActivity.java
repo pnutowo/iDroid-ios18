@@ -949,7 +949,7 @@ public final class SettingsActivity extends Activity {
         }
         indexSetting(R.string.settings_refresh,
                 "refresh hz 120hz 90hz 60hz 30hz pro motion 刷新率 高刷 卡顿 自动 限帧 "
-                        + searchTranslations(R.string.settings_refresh_auto,
+                        + searchTranslations(R.string.settings_refresh_auto, R.string.settings_refresh_120,
                                 R.string.settings_refresh_60, R.string.settings_refresh_30),
                 Page.DISPLAY, R.drawable.ic_ui_home_display, indigo);
         String refreshTitle = getString(R.string.settings_refresh);

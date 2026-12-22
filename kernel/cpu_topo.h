@@ -145,7 +145,10 @@ inline Info classify(int ncpu, const Policy* policies, int npol, const cpu_set_t
   }
 
   // Need at least two distinct frequency clusters separated by at least 10% (inclusive).
-  if (valid < 2 ||
+  // All-big-core flagships (e.g. Oryon 2x4.6 GHz + 6x3.6 GHz on SM8750/SM8850) have no
+  // efficiency cluster: when even the slowest cluster reaches >= 3.0 GHz, report a single
+  // homogeneous performance level so GCD/WebKit do not cap parallelism to the 2 prime cores.
+  if (valid < 2 || min_khz >= 3000000 ||
       static_cast<uint64_t>(max_khz - min_khz) * 10 < static_cast<uint64_t>(min_khz)) {
     return out;
   }
