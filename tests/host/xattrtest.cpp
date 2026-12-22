@@ -409,6 +409,11 @@ int main() {
   int mfd = open(mobile_file, O_RDONLY);
   o = owner_of(nullptr, mfd);
   check(mfd >= 0 && o.uid == 501 && o.gid == 501, "iOS mobile's file by descriptor is mobile:mobile (501:501)");
+  uint32_t actual_flags = 0;
+  check(!darwin::compare_guest_flags(mobile_file, 501, 501, 0, tracked, &actual_flags) &&
+            darwin::get_guest_flags(nullptr, mfd, true, &first) == tracked && first &&
+            darwin::get_guest_flags(mobile_file, -1, true, &again) == tracked && again == first,
+        "iOS FileProvider tracking returns a stable document ID by path and descriptor");
   if (mfd >= 0) close(mfd);
   check(darwin::set_owner(mobile_file, -1, 501, 501, false) == 0 && !recorded(mobile_file),
         "iOS mobile:mobile is the default and is not recorded");

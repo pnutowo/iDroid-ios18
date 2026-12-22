@@ -16,7 +16,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
+#include <sys/sysctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -111,8 +113,23 @@ int main(int argc, char** argv) {
   // reuses the preallocated mobile persona when looking up UID 501.
   int (*lookup)(uid_t, void*) = dlsym(RTLD_DEFAULT, "kpersona_info");
   uint32_t info[87] = {2};
+  char expected[37] = "FEEDEEEE-DDDD-CCCC-BBBB-0000000001F5";
+  char version[32] = {0};
+  size_t version_len = sizeof version;
+  if (!sysctlbyname("kern.osproductversion", version, &version_len, NULL, 0) && !strncmp(version, "18.", 3)) {
+    FILE* cache = fopen("/private/var/mobile/Library/Accounts/persona.cache", "r");
+    if (cache) {
+      char line[512];
+      while (fgets(line, sizeof line, cache)) {
+        if (!strstr(line, "<key>personalPersonaUID</key>")) continue;
+        bad += fscanf(cache, " <string>%36[0-9A-Fa-f-]</string>", expected) != 1;
+        break;
+      }
+      fclose(cache);
+    }
+  }
   bad += !lookup || lookup(1000, info) != 0 || info[86] != 501 ||
-         strcmp((const char*)info + 88, "FEEDEEEE-DDDD-CCCC-BBBB-0000000001F5") != 0;
+         strcasecmp((const char*)info + 88, expected) != 0;
   uid_t mine = voucher_get_current_persona();
   enum { kOther = 1001 };
   mach_voucher_t kv = persona_voucher(kOther);

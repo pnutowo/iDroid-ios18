@@ -133,6 +133,19 @@ int main() {
 
   device_id::reset_for_test();
   path::set_root(root1.c_str());
+  char personal[37];
+  check(!device_id::mobile_persona_uuid(personal), "no personal persona before Accounts setup");
+  std::string accounts = root1 + "/private/var/mobile/Library/Accounts";
+  std::filesystem::create_directories(accounts);
+  auto cache = [&](const char* value) {
+    FILE* f = fopen((accounts + "/persona.cache").c_str(), "w");
+    if (!f) return false;
+    fprintf(f, "<dict><key>personalPersonaUID</key>\n\t<string>%s</string></dict>", value);
+    return fclose(f) == 0 && device_id::mobile_persona_uuid(personal);
+  };
+  check(!cache("not-a-uuid"), "reject malformed persona UUID");
+  check(cache("12345678-1234-4234-8234-123456789ABC") &&
+            !strcmp(personal, "12345678-1234-4234-8234-123456789ABC"), "use persisted personal persona");
   device_id::init(&created);
   check(device_id::active() && created, "first boot creates persisted identity");
   std::string serial1 = device_id::serial();

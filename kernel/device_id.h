@@ -47,6 +47,8 @@ bool active();
 bool read_failed();
 
 const Data& get();
+// Read the mobile account's personalPersonaUID, when Accounts has persisted it.
+bool mobile_persona_uuid(char (&out)[37]);
 const char* serial(bool is_mac = false, bool is_pad = false);
 const char* mlb();
 const char* uuid_str(bool is_mac = false);

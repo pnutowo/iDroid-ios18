@@ -403,6 +403,28 @@ void release_lock(int fd) {
   close(fd);
 }
 
+bool mobile_persona_uuid(char (&out)[37]) {
+  char hp[path::kMax];
+  if (path::resolve("/private/var/mobile/Library/Accounts/persona.cache", false, hp)) return false;
+  int fd = open(hp, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+  if (fd < 0) return false;
+  char xml[4096];
+  ssize_t n = read(fd, xml, sizeof xml - 1);
+  close(fd);
+  if (n <= 0) return false;
+  xml[n] = 0;
+  constexpr char key[] = "<key>personalPersonaUID</key>";
+  const char* p = strstr(xml, key);
+  if (!p) return false;
+  p += sizeof key - 1;
+  p += strspn(p, " \t\r\n");
+  if (strncmp(p, "<string>", 8)) return false;
+  p += 8;
+  const char* end = strstr(p, "</string>");
+  uint8_t bytes[16];
+  return end && parse_uuid(p, end - p, bytes, out);
+}
+
 void init(bool* created) {
   if (created) *created = false;
   g_active = false;
