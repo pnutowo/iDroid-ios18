@@ -811,6 +811,12 @@ var macCodePatches = []codePatch{
 const ios18CacheUUID = "b0128e36f72e3bc088dc2de31302b5a7"
 
 var ios18CodePatches = []codePatch{
+	// UIKitCore's dictationConnnectionDidChangeAvailability: reposts availability
+	// to the keyboard dock. On 22H124 the dock's language query triggers the same
+	// callback indefinitely, exhausting VMAs in the focused app. Skip only the
+	// notification relay; keep the initial availability query and input handling.
+	{addr: 0x18589EE28, cpuSubcache: ".03", always: true, sum: "b5b2271f7ac63bb3e8bda7bd86321f8f47e1f11565615786cc0eff39933d40fb",
+		words: []uint32{0xD65F03C0}},
 	// _FBSSnapshot: request standard gamut (mov w2, #0 for kCASnapshotFormatWideGamut) so
 	// wallpaper previews do not render the Home Screen snapshot as a dimmed/transparent 'b3a8'
 	// two-plane surface.
