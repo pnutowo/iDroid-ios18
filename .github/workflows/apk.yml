@@ -328,7 +328,9 @@ jobs:
       - name: APK
         id: apk
         run: |
-          export VERSION_CODE="$(git rev-list --count HEAD)"
+          commits=$(git rev-list --count HEAD)
+          # Local iOS 18 builds used 1280-1282. Keep releases above them.
+          export VERSION_CODE=$((commits + 3))
           export VERSION_NAME="0.11.0-ios18-$VERSION_CODE"
           scripts/build-apk.sh | tee build/apk.log
           # Every part is in it: build-apk.sh only warns about a missing one.
