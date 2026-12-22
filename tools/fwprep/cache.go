@@ -806,11 +806,36 @@ var macCodePatches = []codePatch{
 	{addr: macNativeGlyphAddr, sum: "e10ae31aa3d6786c60df39869a99d9d07b89b7a79a6041fd6940598a83edd1a0", words: []uint32{0x5280001A}},
 }
 
+// iOS 18.7.2 (22H124, iPhone11,8): verified snapshot wide-gamut disable and HEVC->PNG/JPEG
+// wallpaper save fixes (never restored for GPU).
+const ios18CacheUUID = "b0128e36f72e3bc088dc2de31302b5a7"
+
+var ios18CodePatches = []codePatch{
+	// _FBSSnapshot: request standard gamut (mov w2, #0 for kCASnapshotFormatWideGamut) so
+	// wallpaper previews do not render the Home Screen snapshot as a dimmed/transparent 'b3a8'
+	// two-plane surface.
+	{addr: 0x19D183D68, sum: "1e30ca8f9b771c2ac76d416391fe1abe6face628dbea9e76339411707d7e1252",
+		words: []uint32{0x52800002}},
+	// PRSCodableImage (PosterBoardServices): use _UTTypePNG (0x1E78CE9B8) instead of _UTTypeHEIC.
+	{addr: 0x1A810F89C, cpuSubcache: ".13", always: true, sum: "443b288d31eb29efe9019512a6c63b52f8b15b87d84306a6ac4723a6777b84cf",
+		words: []uint32{0xF01FBDE8, 0x9126E108}},
+	// +[PFParallaxAssetResource saveImage:toURL:error:] (PhotosFormats): use _UTTypePNG instead of _UTTypeHEIC.
+	{addr: 0x1A4A128F4, cpuSubcache: ".11", always: true, sum: "0d3f1fb05c9378d40a468fa00a102dab6868473016197b8e9cfc31484b8c0d9a",
+		words: []uint32{0x902175E8, 0x9126E108}},
+	// PFFigEncodeCVPixelBufferToURL and ...ToData (PhotosFormats): use 'jpeg' (0x1F1F74828)
+	// in place of 'hvc1' (0x1F1F74888) so poster layer stacks save without an HEVC encoder.
+	{addr: 0x1A4A19D88, cpuSubcache: ".11", always: true, sum: "709f3313fbbf6122ab308f41178a3902cd530c9fce37f32dd3a6446febf0f98f",
+		words: []uint32{0x9120A108}},
+	{addr: 0x1A4A19F24, cpuSubcache: ".11", always: true, sum: "709f3313fbbf6122ab308f41178a3902cd530c9fce37f32dd3a6446febf0f98f",
+		words: []uint32{0x9120A108}},
+}
+
 // The patches of the caches that have their own, by the UUID in the main file's header;
 // every other cache gets codePatches, which fail on a cache they were not made for.
 var patchesByCache = map[string][]codePatch{
 	"5d2c3c24243038ad87c8de1e45cab89c": watchCodePatches,
 	"c208f2eb29b03d9eba5645fd90e37b16": macCodePatches,
+	ios18CacheUUID:                     ios18CodePatches,
 }
 
 // Caches whose own patches are CPU-only GPU disables that ikernel restores when a GPU is
@@ -997,8 +1022,11 @@ func saveCPUOverlay(dir string) error {
 	_, err = f.ReadAt(uuid[:], 0x58)
 	f.Close()
 	id := hex.EncodeToString(uuid[:])
-	if err != nil || (id != phoneCacheUUID && id != padCacheUUID) {
+	if err != nil || (id != phoneCacheUUID && id != padCacheUUID && id != ios18CacheUUID) {
 		return nil
+	}
+	if id == ios18CacheUUID {
+		return saveCPUFileFor(main, dir, id, alwaysFile, ios18CodePatches)
 	}
 	if id == phoneCacheUUID {
 		return errors.Join(saveCPUFile(main, dir, id, cpuFile), saveCPUFile(main, dir, id, cpuAppsFile),
@@ -1019,10 +1047,14 @@ func overlayFile(p codePatch) string {
 }
 
 func saveCPUFile(main, dir, id, name string) error {
+	return saveCPUFileFor(main, dir, id, name, codePatches)
+}
+
+func saveCPUFileFor(main, dir, id, name string, patches []codePatch) error {
 	path := filepath.Join(dir, name)
 	var out strings.Builder
 	fmt.Fprintf(&out, "uuid %s\n", id)
-	for _, p := range codePatches {
+	for _, p := range patches {
 		if p.cpuSubcache == "" || (id == padCacheUUID && !p.padCPU) || overlayFile(p) != name {
 			continue
 		}
@@ -1356,7 +1388,7 @@ func patchCache(dir string) error {
 // each version of the list (a patch already made is left). The Data volume is not touched.
 const (
 	watchCachePatchVersion = "2\n"       // 1: the empty face gallery; 2: appsRestoreFile
-	phoneCachePatchVersion = "phone-10\n" // 1: display gamut; 2: display query retry budget (also iPad); 3: ChronoServices PNG icons; 4: snapshots' gamut; 5: also iPad; 6: SpringBoard snapshot; 7: App Library search; 8: Clock and Calendar bases; 9: skip cameracaptured ISP shader prewarm; 10: AirPlay real-time PTP clock on host time
+	phoneCachePatchVersion = "phone-11\n" // 1: display gamut; 2: display query retry budget (also iPad); 3: ChronoServices PNG icons; 4: snapshots' gamut; 5: also iPad; 6: SpringBoard snapshot; 7: App Library search; 8: Clock and Calendar bases; 9: skip cameracaptured ISP shader prewarm; 10: AirPlay real-time PTP clock on host time; 11: iOS 18.7.2 snapshot wide-gamut and HEVC->PNG/JPEG wallpaper patches
 )
 
 func refreshCachePatches(root string) error {

@@ -77,11 +77,12 @@ struct Target {
   unsigned panel_width = 0, panel_height = 0;
 };
 
-// iPhone14,7 24B156 and MacBookAir10,1 26B131. VTRegisterVideoDecoderWithInfo,
-// VTDecompressionSessionCreateWithOptions and dlsym are guest exports.
-// Never assume the same entry points or decoder ABI on another release or device.
+// iPhone14,7 24B156, iPhone11,8 22H124 (iOS 18.7.2) and MacBookAir10,1 26B131.
+// VTRegisterVideoDecoderWithInfo, VTDecompressionSessionCreateWithOptions and dlsym are guest
+// exports. Never assume the same entry points or decoder ABI on another release or device.
 inline constexpr Target kTargets[] = {
     {false, 0x8f9fb4f80a791a26ull, 0x18e93db08, 0x18046058c, 0x245fc5234, 0x246181c98, 0},
+    {false, 0x979d789cd1e55bccull, 0x193b3be6c, 0x1ad46fa34, 0x22131cc00, 0x1d08bc6a8, 0},
     {true, 0x26908b8edcb12448ull, 0x196e24f9c, 0x180461bcc, 0, 0, 0x196c23444},
 };
 

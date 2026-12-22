@@ -19,7 +19,7 @@ import (
 
 // Bump whenever the pruning rules change so existing roots automatically re-prune from
 // launchd.plist.orig on the next `fwprep data`.
-const launchdPruneVersion = "p1-2-v35\n"
+const launchdPruneVersion = "p1-2-v36\n"
 
 // Daemons backed by the App cryptex (141-08824-252.dmg). When a root lacks
 // private/preboot/Cryptexes/App (e.g. an older root booting offline before backfill, or a
@@ -116,6 +116,10 @@ var launchdDisabledLabels = []string{
 	// iOS 18 gpsd crash-loops immediately with "HAL connection Timeout" (no baseband/GNSS
 	// hardware on Android). Location fixes come from com.apple.locationd + idroid-location.
 	"com.apple.gpsd",
+	// iOS 18 spaceattributiond is restricted to Apple TV / HomePod (_LimitLoadFromDeviceTree:
+	// J42AP/J42DAP/B238AAP/B238AP), yet iOS IPC keeps spawning it every 10s (exits 0 in 0s),
+	// bloating diagnostics/Persist tracev3 logs.
+	"com.apple.spaceattributiond",
 	"com.apple.DumpBasebandCrash",
 	"com.apple.terminusd",
 
