@@ -472,3 +472,55 @@ jobs:
             gh release create "$TAG" beta/iDroid-beta.apk beta/iDroid-beta.apk.sha256 --verify-tag \
               --prerelease --latest=false --title "iDroid beta $VERSION" --notes-file notes.md
           fi
+
+  # A build of ios18 updates the rolling pre-release "ios18-latest" with fixed asset names
+  # (iDroid-ios18.apk and iDroid-ios18.apk.sha256) so upgrades always use the same URL.
+  ios18-release:
+    if: >-
+      !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/ios18'
+      && needs.build.outputs.signed == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: iDroid-*
+          path: out
+          merge-multiple: true
+      - name: iOS 18 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG=ios18-latest
+          [ -n "$VERSION" ]
+          mkdir ios18-rel
+          mv out/*.apk ios18-rel/iDroid-ios18.apk
+          (cd ios18-rel && sha256sum iDroid-ios18.apk | tee iDroid-ios18.apk.sha256)
+          SHORT=${GITHUB_SHA:0:8}
+          LOG=$(gh api "repos/$GH_REPO/commits?sha=$GITHUB_SHA&per_page=20" \
+            --jq '.[] | "- " + (.commit.message | split("\n")[0]) + " (`" + .sha[0:8] + "`)"' || true)
+          {
+            echo "Rolling pre-release built from \`ios18\` at \`$SHORT\` (version \`$VERSION\`)."
+            echo
+            echo "由 \`ios18\` 分支 \`$SHORT\` 自动构建（版本 \`$VERSION\`），固定签名密钥，可直接覆盖安装升级。"
+            if [ -n "$LOG" ]; then
+              echo; echo "### Recent commits / 最近提交"; echo; echo "$LOG"
+            fi
+          } > notes.md
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          else
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ios18-rel/iDroid-ios18.apk ios18-rel/iDroid-ios18.apk.sha256 --clobber
+            gh release edit "$TAG" --prerelease --latest=false --title "iDroid iOS 18 ($VERSION · $SHORT)" --notes-file notes.md
+          else
+            gh release create "$TAG" ios18-rel/iDroid-ios18.apk ios18-rel/iDroid-ios18.apk.sha256 --verify-tag \
+              --prerelease --latest=false --title "iDroid iOS 18 ($VERSION · $SHORT)" --notes-file notes.md
+          fi
