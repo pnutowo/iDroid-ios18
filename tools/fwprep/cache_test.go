@@ -523,6 +523,7 @@ func TestPhonePatchesAreTheIPhonesAlone(t *testing.T) {
 		{"iPhone", header(phoneCacheUUID), 2},
 		{"iPad", header(padCacheUUID), 1},
 		{"iOS 18", header(ios18CacheUUID), len(ios18CodePatches)},
+		{"iOS 18.7.13", header(ios18713CacheUUID), len(ios18713CodePatches)},
 		{"another", header(strings.Repeat("ab", 16)), 0},
 		{"truncated", header(phoneCacheUUID)[:0x60], 0},
 		{"missing", nil, 0},
@@ -537,6 +538,9 @@ func TestPhonePatchesAreTheIPhonesAlone(t *testing.T) {
 		first := uint64(0x1000)
 		if c.name == "iOS 18" {
 			first = ios18CodePatches[0].addr
+		}
+		if c.name == "iOS 18.7.13" {
+			first = ios18713CodePatches[0].addr
 		}
 		if len(activePatches) != c.want || (c.want > 0 && activePatches[0].addr != first) {
 			t.Errorf("%s: patches %v, want %d", c.name, activePatches, c.want)

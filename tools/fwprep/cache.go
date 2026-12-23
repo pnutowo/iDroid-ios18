@@ -836,12 +836,38 @@ var ios18CodePatches = []codePatch{
 		words: []uint32{0x9120A108}},
 }
 
+// iOS 18.7.13 (22H401, iPhone11,8): the same six fixes, relocated with `ipsw dyld symaddr`
+// (every site still sits at the same offset inside its function; the two words that are
+// identical in 22H124 keep the same sum, since the firmware's own instruction is unchanged).
+const ios18713CacheUUID = "b8b71058ee5b31d4a41e836a7c5fd38c"
+
+var ios18713CodePatches = []codePatch{
+	// -[UIDictationController dictationConnnectionDidChangeAvailability:] (UIKitCore).
+	{addr: 0x1858A2D3C, cpuSubcache: ".03", always: true, sum: "b5b2271f7ac63bb3e8bda7bd86321f8f47e1f11565615786cc0eff39933d40fb",
+		words: []uint32{0xD65F03C0}},
+	// -[_FBSSnapshot _synchronizedCaptureWithCompletion:] (FrontBoardServices, subcache .09 here).
+	{addr: 0x19DB9ED68, cpuSubcache: ".09", always: true, sum: "1e30ca8f9b771c2ac76d416391fe1abe6face628dbea9e76339411707d7e1252",
+		words: []uint32{0x52800002}},
+	// +[PRSCodableImage dataRepresentationForImage:error:] (PosterBoardServices): _UTTypePNG (0x1E778DEF0).
+	{addr: 0x1A8B2589C, cpuSubcache: ".13", always: true, sum: "2d8298c15ee8ec0df0891f9e77d8dd24d999e7defc7d24269f5881583f80007e",
+		words: []uint32{0x901F6348, 0x913BC108}},
+	// +[PFParallaxAssetResource saveImage:toURL:error:] (PhotosFormats): _UTTypePNG (0x1E778DEF0).
+	{addr: 0x1A542B8F4, cpuSubcache: ".11", always: true, sum: "b5c833a69186f77301802cce6ea861121ac0948016c2ab65097a54b893079456",
+		words: []uint32{0xD0211B08, 0x913BC108}},
+	// PFFigEncodeCVPixelBufferToURL/ToData (PhotosFormats): 'jpeg' (hvc1 - 0x60) in place of 'hvc1'.
+	{addr: 0x1A5432D88, cpuSubcache: ".11", always: true, sum: "12c5bb05664bf450e017e4961f125306606dd5080f5d9644b120d181fe3f0272",
+		words: []uint32{0x91212108}},
+	{addr: 0x1A5432F24, cpuSubcache: ".11", always: true, sum: "12c5bb05664bf450e017e4961f125306606dd5080f5d9644b120d181fe3f0272",
+		words: []uint32{0x91212108}},
+}
+
 // The patches of the caches that have their own, by the UUID in the main file's header;
 // every other cache gets codePatches, which fail on a cache they were not made for.
 var patchesByCache = map[string][]codePatch{
 	"5d2c3c24243038ad87c8de1e45cab89c": watchCodePatches,
 	"c208f2eb29b03d9eba5645fd90e37b16": macCodePatches,
 	ios18CacheUUID:                     ios18CodePatches,
+	ios18713CacheUUID:                  ios18713CodePatches,
 }
 
 // Caches whose own patches are CPU-only GPU disables that ikernel restores when a GPU is
@@ -1028,11 +1054,14 @@ func saveCPUOverlay(dir string) error {
 	_, err = f.ReadAt(uuid[:], 0x58)
 	f.Close()
 	id := hex.EncodeToString(uuid[:])
-	if err != nil || (id != phoneCacheUUID && id != padCacheUUID && id != ios18CacheUUID) {
+	if err != nil || (id != phoneCacheUUID && id != padCacheUUID && id != ios18CacheUUID && id != ios18713CacheUUID) {
 		return nil
 	}
 	if id == ios18CacheUUID {
 		return saveCPUFileFor(main, dir, id, alwaysFile, ios18CodePatches)
+	}
+	if id == ios18713CacheUUID {
+		return saveCPUFileFor(main, dir, id, alwaysFile, ios18713CodePatches)
 	}
 	if id == phoneCacheUUID {
 		return errors.Join(saveCPUFile(main, dir, id, cpuFile), saveCPUFile(main, dir, id, cpuAppsFile),

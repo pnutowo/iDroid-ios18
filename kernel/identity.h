@@ -14,8 +14,8 @@ struct Identity {
   char board[32] = "N841AP";            // hw.model, hw.target
   char target_type[32] = "N841";        // hw.targettype
   char hostname[32] = "iPhone";
-  char os_build[32] = "22H124";         // kern.osversion
-  char os_version[32] = "18.7.2";       // kern.osproductversion
+  char os_build[32] = "22H401";         // kern.osversion
+  char os_version[32] = "18.7.13";       // kern.osproductversion
   char kern_version[192] =
       "Darwin Kernel Version 24.6.0: Wed Oct 15 21:14:36 PDT 2025; root:xnu-11417.140.69.702.20~1/RELEASE_ARM64_T8020";
   uint32_t panel_width = 828, panel_height = 1792, panel_ppi = 326;

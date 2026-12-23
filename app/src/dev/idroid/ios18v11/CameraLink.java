@@ -227,6 +227,13 @@ final class CameraLink implements Closeable {
             Request request = client.front ? Request.FRONT : client.wide ? Request.WIDE
                     : preferWide ? Request.PREFER_WIDE : Request.BACK;
             Source source = sources(activity, manager, request, client.sentCameraId).selected();
+            // While the HAL restarts, even a previously opened ID can disappear from
+            // getCameraIdList(). Keep the negotiated stream for the availability callback.
+            if (source == null && client.sentCameraId != null) {
+                Log.w("iDroidCamera", "Waiting for camera " + client.sentCameraId + " to return");
+                lose();
+                return;
+            }
             if (source != null) {
                 CameraCharacteristics info = source.info;
                 Integer mount = info.get(CameraCharacteristics.SENSOR_ORIENTATION);

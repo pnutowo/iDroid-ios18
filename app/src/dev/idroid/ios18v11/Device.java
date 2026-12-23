@@ -16,16 +16,16 @@ import java.nio.file.Files;
  * a time and records its model in files/device, absent for the phone.
  */
 enum Device {
-    PHONE("iPhone11,8", "iPhone XR", "iPhone", "iOS", "18.7.2", "22H124", null,
-            "https://updates.cdn-apple.com/2025FallFCS/fullrestores/089-20598/F931AA9E-D08B-48D9-BA00-E52F26A230D2/"
-                    + "iPhone11,8_18.7.2_22H124_Restore.ipsw",
-            8683872901L,
+    PHONE("iPhone11,8", "iPhone XR", "iPhone", "iOS", "18.7.13", "22H401", null,
+            "https://updates.cdn-apple.com/2026WinterFCS/51681690-e863-4114-baca-7e373222f6c2/"
+                    + "iPhone11,8_18.7.13_22H401_Restore.ipsw",
+            8683862315L,
             new String[] {
                     "Firmware/all_flash/DeviceTree.n841ap.im4p",
-                    "043-81469-025.dmg.aea",
-                    "043-82189-026.dmg.aea"
+                    "094-31934-048.dmg.aea",
+                    "094-32062-048.dmg.aea"
             },
-            new long[] {37017L, 6576668672L, 1677721600L},
+            new long[] {37026L, 6576668672L, 1677721600L},
             new long[] {8_000_000_000L, 1_677_721_600L, 10_000_000L, 10_000_000L, 300_000_000L},
             30_000_000_000L, 828f / 1792f, 828),
     /** Apple Watch Series 9, 41 mm. Its firmware has no OS cryptex: the shared cache is on the System volume. */

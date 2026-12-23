@@ -267,41 +267,53 @@ void restore_metal_compositor() {
       fatal("cache code at %#llx: %s", (unsigned long long)w.addr, strerror(errno));
 }
 
-// On iOS 18.7.2 (cache b0128e36...), non-stock phone aspect ratios (19:9, 20:9, 21:9) or custom
-// widths miss the exact Split* table and fall back to *_Fallback (the red rdar://45025538 bar)
-// in both UIKitCore (0x186706664) and SystemStatusUI (0x1d7d1a2f0, used by SpringBoard on iOS 18).
-// Point both fallbacks at the closest native Split* visual provider for the active backing scale
-// and width so every aspect ratio renders a normal status bar fullscreen without affecting stock
-// sizes, iPad, or CarPlay.
+// On iOS 18.7.2 (cache b0128e36...) and 18.7.13 (cache b8b71058...), non-stock phone aspect
+// ratios (19:9, 20:9, 21:9) or custom widths miss the exact Split* table and fall back to
+// *_Fallback (the red rdar://45025538 bar) in both UIKitCore and SystemStatusUI (the latter is
+// what SpringBoard uses on iOS 18). Point both fallbacks at the closest native Split* visual
+// provider for the active backing scale and width so every aspect ratio renders a normal status
+// bar fullscreen without affecting stock sizes, iPad, or CarPlay. The two firmware versions
+// differ only in the sites' addresses, their firmware words, and the providers' addresses.
 void fix_ios18_status_bar() {
   static constexpr uint8_t kIos18Uuid[16] = {
       0xb0, 0x12, 0x8e, 0x36, 0xf7, 0x2e, 0x3b, 0xc0, 0x88, 0xdc, 0x2d, 0xe3, 0x13, 0x02, 0xb5, 0xa7};
-  if (memcmp(g_cache.uuid, kIos18Uuid, 16) != 0) return;
+  static constexpr uint8_t kIos18713Uuid[16] = {
+      0xb8, 0xb7, 0x10, 0x58, 0xee, 0x5b, 0x31, 0xd4, 0xa4, 0x1e, 0x83, 0x6a, 0x7c, 0x5f, 0xd3, 0x8c};
+  const bool is18713 = memcmp(g_cache.uuid, kIos18713Uuid, 16) == 0;
+  if (!is18713 && memcmp(g_cache.uuid, kIos18Uuid, 16) != 0) return;
   const unsigned scale = identity::display_scale();
   const uint32_t width = identity::get().panel_width;
   const char* label = "Split828";
+  // Per firmware: the class address each 12-bit add reaches, and the adrp that pairs with it.
   uint32_t ui_add = 0x913C4100;    // _UIStatusBarVisualProvider_Split828   (0x1ee7e0f10)
   uint32_t stui_add = 0x91302100;  // STUIStatusBarVisualProvider_Split828  (0x1ee6b2c08)
+  uint32_t ui_adrp = 0xD03406C8, stui_adrp = 0x900B4CC8;
+  if (is18713) {
+    ui_add = 0x9133C100;    // _UIStatusBarVisualProvider_Split828   (0x1eea49cf0)
+    stui_add = 0x9127A100;  // STUIStatusBarVisualProvider_Split828  (0x1ee91b9e8)
+    ui_adrp = 0xF03419E8;
+    stui_adrp = 0xB00B0C48;
+  }
   if (scale == 3) {
     if (width >= 1284) {
-      ui_add = 0x913B0100;    // 0x1ee7e0ec0
-      stui_add = 0x912EE100;  // 0x1ee6b2bb8
+      ui_add = is18713 ? 0x91328100 : 0x913B0100;    // 0x1eea49ca0 / 0x1ee7e0ec0
+      stui_add = is18713 ? 0x91266100 : 0x912EE100;  // 0x1ee91b998 / 0x1ee6b2bb8
       label = "Split1284";
     } else if (width >= 1242) {
-      ui_add = 0x913A6100;    // 0x1ee7e0e98
-      stui_add = 0x912E4100;  // 0x1ee6b2b90
+      ui_add = is18713 ? 0x9131E100 : 0x913A6100;    // 0x1eea49c78 / 0x1ee7e0e98
+      stui_add = is18713 ? 0x9125C100 : 0x912E4100;  // 0x1ee91b970 / 0x1ee6b2b90
       label = "Split1242";
     } else if (width >= 1170) {
-      ui_add = 0x91392100;    // 0x1ee7e0e48
-      stui_add = 0x912D0100;  // 0x1ee6b2b40
+      ui_add = is18713 ? 0x9130A100 : 0x91392100;    // 0x1eea49c28 / 0x1ee7e0e48
+      stui_add = is18713 ? 0x91248100 : 0x912D0100;  // 0x1ee91b920 / 0x1ee6b2b40
       label = "Split1170";
     } else if (width >= 1125) {
-      ui_add = 0x9136A100;    // 0x1ee7e0da8
-      stui_add = 0x912C6100;  // 0x1ee6b2b18
+      ui_add = is18713 ? 0x912E2100 : 0x9136A100;    // 0x1eea49b88 / 0x1ee7e0da8
+      stui_add = is18713 ? 0x9123E100 : 0x912C6100;  // 0x1ee91b8f8 / 0x1ee6b2b18
       label = "Split1125";
     } else {
-      ui_add = 0x9137E100;    // 0x1ee7e0df8
-      stui_add = 0x912B2100;  // 0x1ee6b2ac8
+      ui_add = is18713 ? 0x912F6100 : 0x9137E100;    // 0x1eea49bd8 / 0x1ee7e0df8
+      stui_add = is18713 ? 0x9122A100 : 0x912B2100;  // 0x1ee91b8a8 / 0x1ee6b2ac8
       label = "Split1080";
     }
   }
@@ -311,13 +323,21 @@ void fix_ios18_status_bar() {
     uint32_t orig0, orig1;
     uint32_t new0, new1;
   };
-  const Site sites[] = {
+  // 18.7.13: __UIStatusBarGetVisualProviderClassForScreen + 700 at 0x18670a524 (adrp x8; add x0)
+  // and _STUIStatusBarGetVisualProviderClassForScreen + 436 at 0x1d87922f0 (adrp x8; ldr x0).
+  const Site sites18[] = {
       // UIKitCore: adrp x8, 0x1ee7c8000; add x0, x8, #0x828 -> adrp x8, 0x1ee7e0000; add x0, x8, #off
       {"UIKitCore", 0x186706664, 0xD0340608, 0x9120A100, 0xD03406C8, ui_add},
       // SystemStatusUI: adrp x8, 0x1e8bb4000; ldr x0, [x8, #0x238] -> adrp x8, 0x1ee6b2000; add x0, x8, #off
       {"SystemStatusUI", 0x1d7d1a2f0, 0xD00874C8, 0xF9411D00, 0x900B4CC8, stui_add},
   };
-  for (const Site& s : sites) {
+  const Site sites18713[] = {
+      {"UIKitCore", 0x18670A524, 0xF0341928, 0x91182100, ui_adrp, ui_add},
+      {"SystemStatusUI", 0x1D87922F0, 0xD0081708, 0xF9428100, stui_adrp, stui_add},
+  };
+  const Site* sites = is18713 ? sites18713 : sites18;
+  for (int i = 0; i < 2; ++i) {
+    const Site& s = sites[i];
     if (!vm::range_in_guest(s.addr, 8)) continue;
     uint32_t cur0 = *reinterpret_cast<uint32_t*>(s.addr);
     uint32_t cur1 = *reinterpret_cast<uint32_t*>(s.addr + 4);
@@ -340,7 +360,10 @@ void fix_ios18_status_bar() {
 void fix_ios18_camera_probe() {
   static constexpr uint8_t kIos18Uuid[16] = {
       0xb0, 0x12, 0x8e, 0x36, 0xf7, 0x2e, 0x3b, 0xc0, 0x88, 0xdc, 0x2d, 0xe3, 0x13, 0x02, 0xb5, 0xa7};
-  if (memcmp(g_cache.uuid, kIos18Uuid, 16) != 0) return;
+  static constexpr uint8_t kIos18713Uuid[16] = {
+      0xb8, 0xb7, 0x10, 0x58, 0xee, 0x5b, 0x31, 0xd4, 0xa4, 0x1e, 0x83, 0x6a, 0x7c, 0x5f, 0xd3, 0x8c};
+  const bool is18713 = memcmp(g_cache.uuid, kIos18713Uuid, 16) == 0;
+  if (!is18713 && memcmp(g_cache.uuid, kIos18Uuid, 16) != 0) return;
   if (!gpu::present() || gpu::kept_from("cameracaptured")) return;
   struct Patch {
     uint64_t addr;
@@ -359,8 +382,21 @@ void fix_ios18_camera_probe() {
        "/System/Library/MediaCapture/ISP.mediacapture"},
       {0x192fbcdf3, "H10ISPCaptureDeviceCreate", "ISPCaptureDeviceCreate"},
   };
+  // 18.7.13: the same six strings, still contiguous in each subcache (CMCapture .13, companion .05).
+  static const Patch kPatches18713[] = {
+      {0x1a729994b, "AppleH16CamIn", "AppleCamera"},
+      {0x1a7299959, "/System/Library/MediaCapture/H16ISP.mediacapture",
+       "/System/Library/MediaCapture/ISP.mediacapture"},
+      {0x1a729998a, "H16ISPCaptureDeviceCreate", "ISPCaptureDeviceCreate"},
+      {0x192fc7db4, "AppleH10CamIn", "AppleCamera"},
+      {0x192fc7dc2, "/System/Library/MediaCapture/H10ISP.mediacapture",
+       "/System/Library/MediaCapture/ISP.mediacapture"},
+      {0x192fc7df3, "H10ISPCaptureDeviceCreate", "ISPCaptureDeviceCreate"},
+  };
   int applied = 0;
-  for (const Patch& p : kPatches) {
+  const Patch* patches = is18713 ? kPatches18713 : kPatches;
+  for (int i = 0; i < 6; ++i) {
+    const Patch& p = patches[i];
     const size_t olen = strlen(p.orig) + 1;
     const size_t rlen = strlen(p.repl) + 1;
     if (rlen > olen || !vm::range_in_guest(p.addr, olen)) continue;

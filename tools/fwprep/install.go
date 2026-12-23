@@ -20,14 +20,14 @@ import (
 // The IPSW and the members of it the app downloads, with their sizes unpacked: as in
 // FirmwareDownload.java, which changes with them (it has the device tree's packed size).
 const (
-	ipswSize       = 8683872901
-	systemImage    = "043-81469-025.dmg.aea"
+	ipswSize       = 8683862315
+	systemImage    = "094-31934-048.dmg.aea"
 	systemSize     = 6576668672
-	cryptexImage   = "043-82189-026.dmg.aea"
+	cryptexImage   = "094-32062-048.dmg.aea"
 	cryptexSize    = 1677721600
 	deviceTree     = "DeviceTree.n841ap.im4p"
 	deviceTreeDir  = "Firmware/all_flash/" // in the IPSW; the download keeps the base name
-	deviceTreeSize = 37017
+	deviceTreeSize = 37026
 )
 
 // The App cryptex (Cryptex1,AppOS in the IPSW's BuildManifest): Safari's settings pane and
