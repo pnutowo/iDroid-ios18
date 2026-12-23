@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="ios_versions">iOS 版本管理</string>
+    <string name="ios_selected">当前使用</string>
+    <string name="ios_not_installed">未安装 · 点按安装</string>
+    <string name="ios_switch">切换到 %1$s</string>
+    <string name="ios_install">安装 %1$s</string>
+    <string name="ios_remove">删除 %1$s？</string>
+    <string name="ios_keep">各版本的应用和数据独立保留。切换时会关闭当前系统。安装新版本时可在线下载或选择本地 IPSW。</string>
+    <string name="ios_calculating">正在计算占用空间…</string>
+    <string name="ios_remove_current">删除当前系统 %1$s</string>
+</resources>

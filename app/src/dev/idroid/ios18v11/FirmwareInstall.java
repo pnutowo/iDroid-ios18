@@ -101,7 +101,7 @@ final class FirmwareInstall {
 
     /** Runs the install to its end; returns whether the root is in place. */
     boolean run() {
-        final Device device = Device.current(context);
+        final Device device = Device.firmware(context);
         final long[] WEIGHTS = weights = device.installWeights;
         status.step = -1;
         status.done = 0;
@@ -158,9 +158,10 @@ final class FirmwareInstall {
                 return false;
             }
             if (exit != 0 || !finished) throw new IOException(lastError != null ? lastError : "fwprep exited with " + exit);
-            AndroidFolder.stop(device);
+            AndroidFolder.stop(Device.current(context));
             GuestFiles.cancelAppCryptexBackfill(root);
-            if (root.exists() && !deleteTree(root)) throw new IOException("cannot remove the old " + root);
+            if (root.exists() && (Device.current(context) == Device.PHONE || !deleteTree(root)))
+                throw new IOException("Cannot replace " + root);
             if (!staging.renameTo(root)) throw new IOException("cannot rename " + staging);
             status.done = total();
             status.phase = Phase.DONE;

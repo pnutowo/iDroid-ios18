@@ -89,6 +89,7 @@ final class Kernel {
     }
 
     private static State boot(Context c, boolean safe) {
+        if (Device.current(c) == Device.PHONE && PhoneVersions.blocked()) return State.FAILED;
         if (!hasFirmware(c)) return State.NO_FIRMWARE;
         if (process != null && process.isAlive()) {
             if (Device.current(c).wifiBridge()) WifiLink.start(c);

@@ -48,7 +48,7 @@ final class FirmwareDownload {
 
     /** What is downloaded of the firmware of the device the app is now (Device has its members). */
     static long total(Context c) {
-        return Device.current(c).downloadTotal();
+        return Device.firmware(c).downloadTotal();
     }
 
     enum Phase { IDLE, CONNECTING, DOWNLOADING, WAITING, VERIFYING, PAUSED, DONE, FAILED }
@@ -81,7 +81,7 @@ final class FirmwareDownload {
 
     FirmwareDownload(Context c) {
         context = c.getApplicationContext();
-        device = Device.current(context);
+        device = Device.firmware(context);
         rangeConnections = FirmwareConnectionChooser.get(context);
         connectTimeoutMs = 20000;
         readTimeoutMs = 30000;
@@ -169,14 +169,14 @@ final class FirmwareDownload {
     }
 
     static boolean downloaded(Context c) {
-        for (String m : Device.current(c).members) if (!file(c, m).exists()) return false;
+        for (String m : Device.firmware(c).members) if (!file(c, m).exists()) return false;
         return true;
     }
 
     /** How much is on the device: what the guide shows before a download starts again. */
     static long have(Context c) {
         long n = 0;
-        for (String m : Device.current(c).members) {
+        for (String m : Device.firmware(c).members) {
             long size = sizeOf(c, m);
             n += file(c, m).exists() ? size : bytes(chunksGot(c, m, size));
         }
@@ -184,7 +184,7 @@ final class FirmwareDownload {
     }
 
     static void delete(Context c) {
-        for (String m : Device.current(c).members) deleteMember(c, m);
+        for (String m : Device.firmware(c).members) deleteMember(c, m);
         status.phase = Phase.IDLE;
         status.done = 0;
     }
@@ -203,7 +203,7 @@ final class FirmwareDownload {
     }
 
     private static long sizeOf(Context c, String member) {
-        Device d = Device.current(c);
+        Device d = Device.firmware(c);
         for (int i = 0; i < d.members.length; i++) if (d.members[i].equals(member)) return d.sizes[i];
         throw new IllegalArgumentException(member);
     }

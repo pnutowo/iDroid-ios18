@@ -28,6 +28,14 @@ enum Device {
             new long[] {37026L, 6576668672L, 1677721600L},
             new long[] {8_000_000_000L, 1_677_721_600L, 10_000_000L, 10_000_000L, 300_000_000L},
             30_000_000_000L, 828f / 1792f, 828),
+    // Firmware profile only. The running device remains PHONE on both builds.
+    PHONE_22H124("iPhone11,8-22H124", "iPhone XR", "iPhone", "iOS", "18.7.2", "22H124", null,
+            "https://updates.cdn-apple.com/2025FallFCS/fullrestores/089-20598/F931AA9E-D08B-48D9-BA00-E52F26A230D2/"
+                    + "iPhone11,8_18.7.2_22H124_Restore.ipsw",
+            8683872901L,
+            new String[] {"Firmware/all_flash/DeviceTree.n841ap.im4p", "043-81469-025.dmg.aea", "043-82189-026.dmg.aea"},
+            new long[] {37017L, 6576668672L, 1677721600L},
+            PHONE.installWeights, PHONE.storageNeeded, PHONE.aspect, PHONE.panelWidth),
     /** Apple Watch Series 9, 41 mm. Its firmware has no OS cryptex: the shared cache is on the System volume. */
     WATCH("Watch7,1", "Apple Watch Series 9", "Apple Watch", "watchOS", "27.2", "24S118", "watch",
             "https://updates.cdn-apple.com/2026FallFCS/fullrestores/142-48899/8300757E-0764-4393-ACB8-F3B486BF7D19/"
@@ -275,6 +283,11 @@ enum Device {
         return new File(c.getFilesDir(), "device");
     }
 
+    static Device firmware(Context c) {
+        Device d = current(c);
+        return d == PHONE ? PhoneVersions.active(c) : d;
+    }
+
     /** The device the app is now. */
     static Device current(Context c) {
         Device d = current;
@@ -282,10 +295,11 @@ enum Device {
         d = PHONE;
         try {
             String name = new String(Files.readAllBytes(choice(c).toPath()), StandardCharsets.UTF_8).trim();
-            for (Device x : values()) if (x.model.equals(name)) d = x;
+            for (Device x : values()) if (x != PHONE_22H124 && x.model.equals(name)) d = x;
         } catch (IOException e) {
             // no choice made: the phone
         }
+        if (d == PHONE) PhoneVersions.initialize(c);
         current = d;
         return d;
     }

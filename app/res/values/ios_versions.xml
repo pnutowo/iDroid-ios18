@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="ios_versions">iOS versions</string>
+    <string name="ios_selected">Selected</string>
+    <string name="ios_not_installed">Not installed · Tap to install</string>
+    <string name="ios_switch">Switch to %1$s</string>
+    <string name="ios_install">Install %1$s</string>
+    <string name="ios_remove">Delete %1$s?</string>
+    <string name="ios_keep">Each version keeps its own apps and data. Switching stops the current system. For a new installation, download the firmware or select a local IPSW.</string>
+    <string name="ios_calculating">Calculating size…</string>
+    <string name="ios_remove_current">Delete current system: %1$s</string>
+</resources>

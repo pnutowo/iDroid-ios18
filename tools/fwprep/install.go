@@ -58,6 +58,7 @@ const (
 
 // The firmwares install knows, by device. Device.java lists the same IPSW members.
 var firmwares = map[string]firmwareSet{
+	"iPhone11,8-22H124": {8683872901, "043-81469-025.dmg.aea", systemSize, "043-82189-026.dmg.aea", cryptexSize, "", 0, deviceTree, 37017},
 	phoneDevice: {ipswSize, systemImage, systemSize, cryptexImage, cryptexSize, "", 0, deviceTree, deviceTreeSize},
 	"Watch7,1":  {5578255034, "141-08453-168.dmg.aea", 5033164800, "", 0, "", 0, "DeviceTree.n207sap.im4p", 39613},
 	// MacBook Air (M1): macOS 27.2.1 (26B131).

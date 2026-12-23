@@ -253,6 +253,10 @@ public final class SetupActivity extends Activity {
         choose.setPadding(0, dp(4), 0, 0);
         Device current = Device.current(this);
         for (Device d : Device.listed()) deviceRow(d, d == current);
+        if (current == Device.PHONE && !Kernel.hasFirmware(this) && !DownloadService.running()) {
+            Device other = PhoneVersions.alternate(this);
+            button(body, PhoneVersions.action(this, other), v -> PhoneVersions.confirm(this, other));
+        }
         // What Start leads to and under whose license (each row says how much it downloads).
         text(body, getText(R.string.welcome_note), 13, GREY);
         // Until the switch is made the app is still the device before: Start waits for it, or
@@ -273,7 +277,7 @@ public final class SetupActivity extends Activity {
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
         TextView name = new TextView(this);
-        name.setText(d.system + " " + d.version);
+        name.setText(d.system + " " + (d == Device.PHONE ? Device.firmware(this) : d).version);
         name.setTextColor(WHITE);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         name.setTypeface(Typeface.DEFAULT_BOLD);
@@ -725,7 +729,11 @@ public final class SetupActivity extends Activity {
         }
         next.setEnabled(false);
         String total = Setup.bytes(FirmwareDownload.total(this));
-        Device device = Device.current(this);
+        Device device = Device.firmware(this);
+        if (Device.current(this) == Device.PHONE && !DownloadService.running()) {
+            Device other = PhoneVersions.alternate(this);
+            button(body, PhoneVersions.action(this, other), v -> PhoneVersions.confirm(this, other));
+        }
         text(body, getString(R.string.firmware_body, device.version, device.build, device.name, total, device.system), 16, WHITE);
         offerCleanup();
         if (DownloadService.localRunning()) {

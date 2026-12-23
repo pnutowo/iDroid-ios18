@@ -486,7 +486,7 @@ public final class SettingsActivity extends Activity {
         LinearLayout g = group(null);
         ui.leadingRow(g, R.drawable.ic_ui_home_device, grey,
                 getString(R.string.settings_device),
-                current.name + " · " + current.system + " " + current.version, null,
+                current.name + " · " + current.system + " " + Device.firmware(this).version, null,
                 v -> go(Page.DEVICE));
         if (current == Device.MAC)
             desktopDetail = ui.leadingRow(g, R.drawable.ic_ui_home_desktop, blue,
@@ -512,7 +512,7 @@ public final class SettingsActivity extends Activity {
         ui.leadingRow(g, R.drawable.ic_ui_home_update, orange,
                 getString(R.string.settings_cat_about), getString(R.string.settings_version, version()), null,
                 v -> go(Page.ABOUT));
-        if (!deleting && Kernel.trash(this).exists())
+        if (!deleting && !PhoneVersions.busy && Kernel.trash(this).exists())
             finishDeleting(null);  // what a deletion the app was ended in left
         g = group(null);
         ui.leadingRow(g, R.drawable.ic_ui_home_vm, red,
@@ -781,7 +781,7 @@ public final class SettingsActivity extends Activity {
                 R.drawable.ic_ui_home_device, grey);
         for (Device d : Device.listed()) {
             searchIndex.add(new SearchEntry(d.name, pageCategory(Page.DEVICE),
-                    d.system + " " + d.version, "device system 系统 设备 切换 " + d.name + " " + d.system,
+                    d.system + " " + (d == Device.PHONE ? Device.firmware(this) : d).version, "device system 系统 设备 切换 " + d.name + " " + d.system,
                     Page.DEVICE, R.drawable.ic_ui_home_device, grey));
         }
         if (phone && current.installed(this)) {
@@ -1244,13 +1244,65 @@ public final class SettingsActivity extends Activity {
         }
     }
 
+    private void versionRow(LinearLayout group, Device profile, boolean current) {
+        boolean installed = current ? Kernel.hasFirmware(this) : PhoneVersions.installed(this, profile);
+        String state = getString(current ? R.string.ios_selected : installed ? R.string.welcome_installed : R.string.ios_not_installed);
+        String label = PhoneVersions.label(profile);
+        String initial = installed ? state + " · " + getString(R.string.ios_calculating) : state;
+        TextView detail = row(group, label, initial, v -> {
+            if (current) {
+                if (installed) startActivity(new android.content.Intent(this, MainActivity.class)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP));
+                else startActivity(new android.content.Intent(this, SetupActivity.class).putExtra(SetupActivity.FIRMWARE_STEP, true));
+            } else if (!installed) {
+                PhoneVersions.confirm(this, profile);
+            } else {
+                Dialogs.builder(this).setTitle(label)
+                        .setItems(new String[]{PhoneVersions.action(this, profile), getString(R.string.settings_delete_system_delete)},
+                                (dialog, which) -> {
+                                    if (which == 0) PhoneVersions.confirm(this, profile);
+                                    else Dialogs.danger(Dialogs.builder(this)
+                                            .setTitle(getString(R.string.ios_remove, label))
+                                            .setMessage(getString(R.string.settings_delete_system_confirm_detail, label))
+                                            .setNegativeButton(android.R.string.cancel, null)
+                                            .setPositiveButton(R.string.settings_delete_system_delete,
+                                                    (d, w) -> PhoneVersions.change(this, profile, true)).show());
+                                }).setNegativeButton(android.R.string.cancel, null).show();
+            }
+        });
+        if (installed) new Thread(() -> {
+            long bytes = 0;
+            for (String part : PhoneSlots.PARTS) {
+                java.io.File file = new java.io.File(getFilesDir(), part + (current ? "" : "-" + profile.version));
+                if (!file.exists()) continue;
+                try {
+                    Process du = new ProcessBuilder("/system/bin/du", "-sk", file.getPath()).start();
+                    try (java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(du.getInputStream()))) {
+                        String line = in.readLine();
+                        if (line == null || du.waitFor() != 0) throw new IOException("du failed");
+                        bytes += Long.parseLong(line.split("\\s+")[0]) * 1024;
+                    }
+                } catch (Exception e) {
+                    runOnUiThread(() -> detail.setText(state));
+                    return;
+                }
+            }
+            String size = Setup.bytes(bytes);
+            runOnUiThread(() -> detail.setText(state + " · " + size));
+        }, "iOS storage").start();
+    }
+
     private void device() {
         title.setText(R.string.settings_device);
         Device current = Device.current(this);
-        LinearLayout g = group(null);
-        for (Device d : Device.listed()) {
+        LinearLayout g = group(getString(R.string.ios_versions));
+        if (current == Device.PHONE) {
+            versionRow(g, PhoneVersions.active(this), true);
+            versionRow(g, PhoneVersions.alternate(this), false);
+            ui.footer(g, getString(R.string.ios_keep));
+        } else for (Device d : Device.listed()) {
             boolean now = d == current;
-            String detail = d.system + " " + d.version + (now ? " · " + getString(R.string.settings_device_current) : "");
+            String detail = d.system + " " + (d == Device.PHONE ? Device.firmware(this) : d).version + (now ? " · " + getString(R.string.settings_device_current) : "");
             row(g, d.name, detail, v -> { if (!now) switchTo(d); });
         }
         if ((current == Device.PHONE && current.installed(this)) || current == Device.WATCH) g = group(null);
@@ -1333,7 +1385,8 @@ public final class SettingsActivity extends Activity {
         boolean installed = false;
         for (Device d : Device.listed()) installed |= d.installed(this);
         if (installed)
-            row(group(null), getString(R.string.settings_delete_system), getString(R.string.settings_delete_system_detail),
+            row(group(null), current == Device.PHONE ? getString(R.string.ios_remove_current, PhoneVersions.label(Device.firmware(this)))
+                    : getString(R.string.settings_delete_system), getString(R.string.settings_delete_system_detail),
                     v -> deleteSystem());
     }
 
@@ -2117,7 +2170,7 @@ public final class SettingsActivity extends Activity {
     }
 
     /** Whether a system is being deleted (deleteSystem), on the main thread. */
-    private static boolean deleting;
+    static volatile boolean deleting;
 
     /**
      * A device's system deleted, to free its storage (tiann/iDroid#1291): one of those
@@ -2125,7 +2178,7 @@ public final class SettingsActivity extends Activity {
      * downloaded or installed, as for a switch.
      */
     private void deleteSystem() {
-        if (deleting) return;  // it says when it is done
+        if (deleting || PhoneVersions.blocked()) return;  // it says when it is done
         if (DownloadService.running()) {
             android.widget.Toast.makeText(this, R.string.settings_device_busy, android.widget.Toast.LENGTH_LONG).show();
             return;
@@ -2139,7 +2192,7 @@ public final class SettingsActivity extends Activity {
         String[] names = new String[installed.size()];
         for (int i = 0; i < names.length; i++) {
             Device d = installed.get(i);
-            names[i] = d.name + " · " + d.system + " " + d.version;
+            names[i] = d.name + " · " + d.system + " " + (d == Device.PHONE ? Device.firmware(this) : d).version;
         }
         Dialogs.builder(this)
                 .setTitle(R.string.settings_delete_system_choose)
@@ -2151,12 +2204,13 @@ public final class SettingsActivity extends Activity {
     private void confirmDelete(Device d) {
         boolean now = d == Device.current(this);
         Dialogs.danger(Dialogs.builder(this)
-                .setTitle(getString(R.string.settings_delete_system_confirm, d.system, d.name))
+                .setTitle(d == Device.PHONE ? getString(R.string.ios_remove, PhoneVersions.label(Device.firmware(this)))
+                        : getString(R.string.settings_delete_system_confirm, d.system, d.name))
                 .setMessage(getString(R.string.settings_delete_system_confirm_detail, d.name)
                         + (now ? "\n\n" + getString(R.string.settings_delete_system_running, d.name) : ""))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.settings_delete_system_delete, (dialog, which) -> {
-                    if (DownloadService.running() || deleting) return;
+                    if (DownloadService.running() || deleting || PhoneVersions.blocked()) return;
                     if (Installer.busy()) {  // Work started while the dialog was open.
                         android.widget.Toast.makeText(this, Installer.busyMessage(), android.widget.Toast.LENGTH_LONG).show();
                         return;

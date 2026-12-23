@@ -85,6 +85,10 @@ public final class DownloadService extends Service {
             else stopSelf();
             return START_NOT_STICKY;
         }
+        if (Device.current(this) == Device.PHONE && PhoneVersions.blocked()) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         final Uri local = intent == null ? null : intent.getData();
         final boolean cleanup = CLEAN.equals(action);
         // The first foreground notification is built before the worker starts.
